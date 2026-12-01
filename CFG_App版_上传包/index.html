@@ -1,0 +1,1452 @@
+<!--
+  ═══════════════════════════════════════════════════════════════════
+  版权声明 COPYRIGHT NOTICE
+
+  本工具由 CBL 与 Claude（Anthropic）共同开发制作。
+  MADE BY CBL
+
+  未经作者本人同意，请勿删除、修改或移除本声明及 "MADE BY CBL" 署名标记。
+  This tool was created by the author (CBL) together with Claude (Anthropic).
+  Please do not remove, alter, or strip this notice or the "MADE BY CBL"
+  credit without the author's permission.
+  ═══════════════════════════════════════════════════════════════════
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="MADE BY CBL">
+<meta name="theme-color" content="#1E2761">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CFG 计分">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>CFG 自动计分工具</title>
+<style>html{color-scheme:light dark}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<style>
+  /* Layout: stacked bands (header, client bar, tabs) over one scrolling questionnaire; navy and gold, the CFG house colours */
+  :root {
+    --navy: #1E2761; --navy-dark: #141B4D; --navy-mid: #2A3470;
+    --gold: #D4A017; --gold-light: #F2D57E; --ice: #CADCFC;
+    --slate: #3A3F55; --muted: #6F7794; --line: #E4E7F2; --offwhite: #F7F8FC;
+    --card: #FFFFFF; --ink: #1E2761; --track: #F0F1F6; --item-bd: #EEF0F5;
+    --ms: #8F6420; --note-bg: #FBF6E8; --note-bd: #EAD9A0; --note-fg: #6B5A1F;
+    --ok: #1A8F5C; --bad: #C0392B; --credit: rgba(30,39,97,0.45);
+    --gx: max(32px, env(safe-area-inset-left, 0px)); --gxr: max(32px, env(safe-area-inset-right, 0px));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --slate: #D3D8EE; --muted: #98A1C3; --line: #2C3460; --offwhite: #0E1126;
+      --card: #171C3A; --ink: #E6E9FB; --track: #232A52; --item-bd: #232A52;
+      --ms: #E0B15E; --note-bg: #2A2616; --note-bd: #5A4C1E; --note-fg: #E8D9A0;
+      --ok: #4CC78F; --bad: #FF8F82; --credit: rgba(202,220,252,0.45); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --slate: #D3D8EE; --muted: #98A1C3; --line: #2C3460; --offwhite: #0E1126;
+    --card: #171C3A; --ink: #E6E9FB; --track: #232A52; --item-bd: #232A52;
+    --ms: #E0B15E; --note-bg: #2A2616; --note-bd: #5A4C1E; --note-fg: #E8D9A0;
+    --ok: #4CC78F; --bad: #FF8F82; --credit: rgba(202,220,252,0.45); color-scheme: dark;
+  }
+
+    * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    background: var(--offwhite);
+    color: var(--slate);
+  }
+  .header {
+    background: var(--navy);
+    padding: 28px 32px 22px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: "";
+    position: absolute; right: -80px; top: -100px;
+    width: 260px; height: 260px; border-radius: 50%;
+    background: var(--navy-dark);
+  }
+  .header h1 { position: relative; z-index: 1; margin: 0 0 6px 0; color: #fff; font-size: 26px; }
+  .header p { position: relative; z-index: 1; margin: 0; color: var(--ice); font-size: 13.5px; }
+  .eyebrow { position: relative; z-index: 1; color: var(--gold-light); font-size: 11px; letter-spacing: 2px; font-weight: 700; margin-bottom: 8px; }
+
+  .tabs {
+    display: flex; gap: 6px; padding: 14px 32px 0 32px; background: var(--offwhite);
+    flex-wrap: wrap; position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line);
+  }
+  .tab-btn {
+    padding: 10px 18px; border: none; background: transparent; cursor: pointer;
+    font-size: 13.5px; font-weight: 700; color: var(--muted); border-radius: 8px 8px 0 0;
+    font-family: inherit;
+  }
+  .tab-btn.active { color: var(--ink); background: var(--card); box-shadow: 0 -2px 0 var(--gold) inset; }
+
+  .main { display: flex; gap: 20px; padding: 20px 32px 100px 32px; align-items: flex-start; }
+  .content { flex: 1 1 0%; min-width: 0; max-width: 100%; width: 100%; }
+
+  .session-controls {
+    display: flex; align-items: center; justify-content: flex-end; gap: 14px;
+    padding: 10px 32px; background: var(--offwhite); border-bottom: 1px solid var(--line);
+  }
+  .session-controls .save-status { min-height: 0; margin-top: 0; font-size: 11.5px; color: var(--muted); text-align: right; }
+  .session-controls .save-status.saved { color: var(--ok); }
+  .session-controls .save-status.warn { color: var(--bad); }
+  .session-controls .reset-btn {
+    padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .session-controls .reset-btn:hover { background: var(--offwhite); border-color: var(--ink); }
+  @media (max-width: 600px) {
+    .session-controls { padding: 10px 12px; flex-wrap: wrap; }
+    .session-controls .save-status { text-align: left; flex: 1 1 100%; order: 2; }
+    .session-controls .reset-btn { order: 1; margin-left: auto; }
+  }
+
+  .section-title { font-size: 20px; font-weight: 700; color: var(--ink); margin: 4px 0 4px 0; }
+  .section-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+
+  .grid6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1100px) { .grid6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .letter-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+  }
+  .letter-head {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid var(--gold-light);
+  }
+  .letter-badge {
+    width: 28px; height: 28px; border-radius: 6px; background: var(--navy); color: var(--gold-light);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;
+  }
+  .letter-name { font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+  .letter-name .en { display: block; font-size: 10px; color: var(--muted); font-weight: 400; }
+  .letter-name .ms { display: block; font-size: 10px; color: var(--ms); font-weight: 400; font-style: italic; }
+
+  .item-row { display: flex; align-items: flex-start; gap: 7px; padding: 6px 0; font-size: 11.5px; line-height: 1.4; border-bottom: 1px dashed var(--item-bd); }
+  .item-row:last-child { border-bottom: none; }
+  .item-row input { margin-top: 2px; flex-shrink: 0; accent-color: var(--gold); width: 14px; height: 14px; cursor: pointer; }
+  .item-row label { cursor: pointer; color: var(--slate); display: block; }
+  .item-row .zh { color: var(--slate); display: block; font-weight: 500; }
+  .item-row .en { color: var(--muted); font-size: 10px; display: block; margin-top: 1px; }
+  .item-row .ms { color: var(--ms); font-size: 10px; display: block; margin-top: 1px; font-style: italic; }
+
+  .d-group { margin-bottom: 22px; }
+  .d-group-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+  .d-rows { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1100px) { .d-rows { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .scale { flex-wrap: nowrap; gap: 2px; }
+  .scale button { width: 18px; height: 18px; font-size: 8px; padding: 0; flex-shrink: 0; }
+  .d-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; }
+  .d-letter { font-size: 12px; font-weight: 700; color: var(--gold); }
+  .d-cat { font-size: 11px; font-weight: 700; color: var(--ink); margin: 4px 0 1px 0; }
+  .d-cat-en { font-size: 9px; color: var(--muted); margin-bottom: 1px; }
+  .d-cat-ms { font-size: 9px; color: var(--ms); font-style: italic; margin-bottom: 8px; }
+  .scale { display: flex; flex-wrap: nowrap; gap: 3px; justify-content: center; }
+  .scale button {
+    width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--line); background: var(--card);
+    font-size: 10px; font-weight: 700; color: var(--muted); cursor: pointer; font-family: inherit;
+  }
+  .scale button.selected { background: var(--gold); border-color: var(--gold); color: var(--navy-dark); }
+
+  .results-panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .results-title { font-size: 20px; font-weight: 700; color: var(--ink); margin: 0 0 4px 0; }
+  .results-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 20px; }
+  .full-bars { margin-bottom: 24px; }
+  .full-bar-row { display: grid; grid-template-columns: 90px 1fr 60px; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .full-bar-label { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .full-bar-label .en { display: block; font-size: 9.5px; color: var(--muted); font-weight: 400; }
+  .full-bar-track { background: var(--track); border-radius: 6px; height: 14px; overflow: hidden; }
+  .full-bar-fill { background: linear-gradient(90deg, var(--navy), var(--gold)); height: 100%; border-radius: 6px; transition: width .3s ease; width: 0%; }
+  .full-bar-score { text-align: right; font-size: 14px; font-weight: 700; color: var(--ink); }
+
+  .top3-panel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .top3-card { background: var(--navy); border-radius: 10px; padding: 18px; color: #fff; position: relative; overflow: hidden; }
+  .top3-card::before { content: ""; position: absolute; right: -30px; top: -30px; width: 90px; height: 90px; border-radius: 50%; background: var(--navy-mid); }
+  .top3-card .rank { position: relative; z-index: 1; font-size: 11px; color: var(--gold-light); font-weight: 700; margin-bottom: 6px; }
+  .top3-card .letter { position: relative; z-index: 1; font-size: 32px; font-weight: 700; color: var(--gold); }
+  .top3-card .name { position: relative; z-index: 1; font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .top3-card .name-en { position: relative; z-index: 1; font-size: 10.5px; color: var(--ice); margin-bottom: 6px; }
+  .top3-card .score { position: relative; z-index: 1; font-size: 13px; color: var(--ice); }
+
+  .note-box { margin-top: 20px; padding: 14px 16px; background: var(--note-bg); border-radius: 8px; border: 1px solid var(--note-bd); font-size: 11.5px; color: var(--note-fg); line-height: 1.6; }
+
+  .top3-card .band { position: relative; z-index: 1; display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 10px; background: var(--gold); color: var(--navy-dark); font-size: 10px; font-weight: 700; }
+
+  .commentary-panel { margin-top: 24px; background: var(--navy); border-radius: 12px; padding: 22px 24px; position: relative; overflow: hidden; }
+  .commentary-panel::before { content: ""; position: absolute; right: -40px; top: -50px; width: 140px; height: 140px; border-radius: 50%; background: var(--navy-dark); }
+  .commentary-head { position: relative; z-index: 1; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--navy-mid); }
+  .commentary-eyebrow { color: var(--gold-light); font-size: 10.5px; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 6px; }
+  .commentary-title { color: #fff; font-size: 19px; font-weight: 700; }
+  .commentary-sub { color: var(--ice); font-size: 12px; margin-top: 2px; }
+  .commentary-block { position: relative; z-index: 1; margin-bottom: 14px; }
+  .commentary-label { color: var(--gold); font-size: 11.5px; font-weight: 700; margin-bottom: 6px; }
+  .commentary-quote { color: var(--ice); font-size: 12.5px; line-height: 1.6; padding-left: 10px; border-left: 2px solid var(--gold); margin-bottom: 6px; }
+  .commentary-advice { position: relative; z-index: 1; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--navy-mid); color: var(--ice); font-size: 12px; line-height: 1.6; }
+  .commentary-advice strong { color: var(--gold-light); }
+
+  /* ---------- Mobile responsive ---------- */
+  @media (max-width: 760px) {
+    .header { padding: 20px 16px 18px 16px; }
+    .header h1 { font-size: 19px; }
+    .header p { font-size: 11.5px; }
+    .header::before { width: 160px; height: 160px; right: -60px; top: -70px; }
+
+    .tabs { padding: 10px 12px 0 12px; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+    .tab-btn { padding: 8px 12px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+
+    .main { flex-direction: column; padding: 14px 12px 80px 12px; gap: 14px; }
+
+    .grid6 { grid-template-columns: 1fr; gap: 10px; }
+    .letter-card { padding: 12px; }
+    .item-row { padding: 6px 0; font-size: 12px; }
+
+    .d-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .d-card { padding: 8px 4px; }
+    .scale { gap: 1.5px; }
+    .scale button { width: 19px; height: 19px; font-size: 8px; }
+
+    .results-panel { padding: 16px; }
+    .results-title { font-size: 17px; }
+    .full-bar-row { grid-template-columns: 70px 1fr 40px; gap: 6px; }
+    .full-bar-label { font-size: 11.5px; }
+    .full-bar-label .en { font-size: 8.5px; }
+
+    .top3-panel { grid-template-columns: 1fr; gap: 10px; }
+    .top3-card { padding: 16px; }
+
+    .commentary-panel { padding: 16px; }
+    .commentary-title { font-size: 16px; }
+    .commentary-quote { font-size: 12px; }
+
+    .section-title { font-size: 17px; }
+    .section-sub { font-size: 11.5px; }
+  }
+
+  @media (max-width: 420px) {
+    .d-rows { grid-template-columns: 1fr; }
+    .d-card { padding: 10px; }
+    .scale { gap: 4px; }
+    .scale button { width: 30px; height: 30px; font-size: 12px; }
+  }
+
+  /* ---------- Client info bar ---------- */
+  .client-bar {
+    background: var(--card); border-bottom: 1px solid var(--line);
+    padding: 12px 32px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  }
+  .client-field label { display: block; font-size: 10px; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+  .client-field input {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+    font-size: 13px; font-family: inherit; color: var(--slate); box-sizing: border-box;
+  }
+  .client-field input:focus { outline: none; border-color: var(--gold); }
+  @media (max-width: 760px) {
+    .client-bar { grid-template-columns: repeat(2, 1fr); padding: 10px 12px; gap: 8px; }
+  }
+
+  .save-status { margin-top: 12px; font-size: 11px; color: var(--ice); text-align: center; min-height: 16px; }
+  .save-status.saved { color: var(--gold-light); }
+  .save-status.warn { color: #ff9b9b; }
+
+  /* ---------- Records tab ---------- */
+  .records-toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .records-toolbar input[type=text] {
+    flex: 1; min-width: 160px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-family: inherit; font-size: 13px;
+  }
+  .records-toolbar button {
+    padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+    font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; font-family: inherit;
+  }
+  .records-toolbar button.primary { background: var(--navy); color: #fff; border-color: var(--ink); }
+  .records-toolbar input[type=file] { display: none; }
+
+  .record-row {
+    display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 10px;
+  }
+  .record-badge {
+    width: 40px; height: 40px; border-radius: 8px; background: var(--navy); color: var(--gold-light);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;
+  }
+  .record-info { flex: 1; min-width: 0; }
+  .record-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .record-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .record-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .record-actions button {
+    padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--offwhite);
+    font-size: 11.5px; cursor: pointer; font-family: inherit; color: var(--ink); font-weight: 700;
+  }
+  .record-actions button.danger { color: var(--bad); }
+  .records-empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 600px) {
+    .record-row { flex-wrap: wrap; }
+    .record-actions { width: 100%; justify-content: flex-end; }
+  }
+
+  /* ---------- PDF export button ---------- */
+  .results-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px; }
+  .pdf-export-group { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+  .pdf-lang-select {
+    padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+    font-size: 12px; font-weight: 700; color: var(--ink); font-family: inherit; cursor: pointer;
+  }
+  .pdf-btn {
+    flex-shrink: 0; padding: 10px 16px; border-radius: 8px; border: none; background: var(--navy);
+    color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .pdf-btn:hover { background: var(--navy-mid); }
+  @media (max-width: 600px) {
+    .results-header-row { flex-direction: column; }
+    .pdf-btn { width: 100%; }
+    .pdf-export-group { width: 100%; flex-direction: column; }
+    .pdf-lang-select { width: 100%; box-sizing: border-box; }
+  }
+
+  /* ---------- Print report (hidden on screen, shown when printing) ---------- */
+  
+  .report-header { text-align: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--navy); }
+  .report-title { font-size: 22px; font-weight: 700; color: var(--ink); }
+  .report-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .report-date { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .report-client { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-bottom: 12px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; }
+  .report-client-row { display: flex; justify-content: space-between; font-size: 12.5px; border-bottom: 1px dotted var(--line); padding-bottom: 4px; }
+  .rc-label { color: var(--muted); font-weight: 700; }
+  .rc-value { color: var(--slate); }
+  .report-section-title { font-size: 13.5px; font-weight: 700; color: var(--ink); margin: 10px 0 5px 0; padding-bottom: 3px; border-bottom: 1px solid var(--gold); }
+  .report-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .report-table th, .report-table td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+  .report-table th { background: var(--track); color: var(--ink); }
+  .report-top3-item { font-size: 12.5px; margin-bottom: 4px; color: var(--slate); }
+  .report-commentary p { font-size: 11.5px; color: var(--slate); line-height: 1.45; margin: 0 0 5px 0; padding-left: 8px; border-left: 2px solid var(--gold); }
+  .rc-pair-title { font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+  .rc-advice { border-left-color: var(--ink) !important; background: var(--offwhite); padding: 8px !important; }
+  .report-footer { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+  .report-cbl-credit { display: block; margin-top: 6px; text-align: right; font-style: italic; font-size: 11px; font-family: 'Brush Script MT', 'Segoe Script', 'Apple Chancery', cursive; color: rgba(30,39,97,0.4); }
+
+  .report-page { page-break-inside: avoid; }
+
+
+  /* ---------- PDF ready modal ---------- */
+  .pdf-modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(20,27,77,0.65);
+    z-index: 999; align-items: center; justify-content: center; padding: 20px;
+  }
+  .pdf-modal-box {
+    background: var(--card); border-radius: 14px; padding: 28px 24px; max-width: 360px; width: 100%;
+    text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  }
+  .pdf-modal-icon { width: 48px; height: 48px; border-radius: 50%; background: var(--gold); color: var(--navy-dark); font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; }
+  .pdf-modal-icon.err { background: #e74c3c; color: #fff; }
+  .pdf-modal-text { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 18px; line-height: 1.4; }
+  .pdf-spinner {
+    width: 40px; height: 40px; border: 4px solid var(--line); border-top-color: var(--gold);
+    border-radius: 50%; margin: 0 auto 16px auto; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .pdf-download-link {
+    display: block; width: 100%; box-sizing: border-box; padding: 13px; margin-bottom: 10px;
+    background: var(--gold); color: var(--navy-dark); border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; font-family: inherit;
+  }
+  .pdf-open-link {
+    display: block; width: 100%; box-sizing: border-box; padding: 11px; margin-bottom: 12px;
+    background: var(--offwhite); color: var(--ink); border: 1px solid var(--line); border-radius: 9px;
+    font-size: 13px; font-weight: 700; text-decoration: none;
+  }
+  .pdf-modal-hint { font-size: 11px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+  .pdf-modal-close {
+    width: 100%; padding: 10px; background: transparent; border: none; color: var(--muted);
+    font-size: 12.5px; cursor: pointer; font-family: inherit;
+  }
+
+  /* ---------- Corner credit ---------- */
+  .corner-credit {
+    position: fixed; right: 10px; bottom: 6px; z-index: 6; pointer-events: none;
+    font-family: Arial, sans-serif; font-size: 9px; font-weight: 400; letter-spacing: 2px;
+    color: var(--credit);
+  }
+
+  /* ---------- Artifact overrides ---------- */
+  @media (max-width: 760px) { :root { --gx: max(16px, env(safe-area-inset-left, 0px)); --gxr: max(16px, env(safe-area-inset-right, 0px)); } }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--offwhite); }
+  .header { margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 28px); }
+  .header, .client-bar, .session-controls, .tabs, .main { padding-left: var(--gx); padding-right: var(--gxr); }
+  .tabs { top: env(safe-area-inset-top, 0px); }
+  .client-field input, .records-toolbar input[type=text], .pdf-lang-select { background: var(--card); color: var(--slate); }
+  .client-field input:focus-visible, .tab-btn:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .scale button.selected { color: var(--navy-dark); }
+  .letter-card, .d-card, .results-panel, .record-row { background: var(--card); }
+  .tab-btn.active { background: var(--card); }
+  .corner-credit { padding-right: env(safe-area-inset-right, 0px); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .pdf-modal-overlay.open { display: flex; }
+  .pdf-modal-box { color: var(--slate); }
+  #pdf-stage { position: fixed; left: -10000px; top: 0; width: 794px; pointer-events: none;
+    --slate: #3A3F55; --line: #E4E7F2; --muted: #6F7794; --ink: #1E2761; --card: #FFFFFF; --offwhite: #F7F8FC; --track: #F0F1F6; }
+  .report-sheet { width: 794px; min-height: 1123px; box-sizing: border-box; padding: 46px 48px; background: #FFFFFF; color: #3A3F55;
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif; }
+  .pdf-modal-btn { display: block; width: 100%; box-sizing: border-box; padding: 13px; margin-bottom: 10px; background: var(--gold); color: var(--navy-dark); border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+</style>
+
+
+<div class="corner-credit">MADE BY CBL</div>
+
+<div class="header">
+  <div class="eyebrow">CAREER ASSESSMENT TOOL</div>
+  <h1>CFG 职业选择测验 · 自动计分工具</h1>
+  <p>Career Finding Guide — Auto-Scoring Tool · 勾选后自动加总 R·I·A·S·E·C 六维度分数，并显示最高分的三个类型</p>
+</div>
+
+<div class="client-bar" id="client-bar"></div>
+
+<div class="session-controls">
+  <div id="save-status" class="save-status"></div>
+  <button class="reset-btn" onclick="resetAll()">↺ 新建测验 New Test</button>
+</div>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="main">
+  <div class="content" id="content"></div>
+</div>
+
+<div id="pdf-stage" aria-hidden="true"></div>
+<div class="pdf-modal-overlay" id="pdf-modal" role="dialog" aria-modal="true"><div class="pdf-modal-box" id="pdf-modal-box"></div></div>
+
+<script src="lib/html2canvas.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script>
+// ---------------- App code (executes immediately; PDF libs load lazily) ----------------
+const LETTERS = {
+  R: { zh: "实际型", en: "Realistic" },
+  I: { zh: "研究型", en: "Investigative" },
+  A: { zh: "艺术型", en: "Artistic" },
+  S: { zh: "社交型", en: "Social" },
+  E: { zh: "企业型", en: "Enterprising" },
+  C: { zh: "传统型", en: "Conventional" },
+};
+const LETTERS_MS = { R: "Realistik", I: "Penyelidikan", A: "Artistik", S: "Sosial", E: "Berdaya Usaha", C: "Konvensional" };
+const ORDER = ["R", "I", "A", "S", "E", "C"];
+
+// ---------------- Section A: Activities ----------------
+const SECTION_A = {
+  R: [["Fix electrical things","修理电器","Membaiki peralatan elektrik"],["Repair cars","修理汽车","Membaiki kereta"],["Build things with wood","做木工","Membuat kerja kayu"],["Drive a truck or tractor","驾驶货车或拖拉机","Memandu lori atau traktor"],["Fix mechanical things","修理机械","Membaiki jentera"],["Use metal working or machine tools","使用金工机床","Menggunakan mesin kerja logam"],["Take auto mechanic course","修读汽车机械课程","Mengikuti kursus mekanik automotif"],["Take woodworking course","修读木工课程","Mengikuti kursus kerja kayu"],["Work on a motorcycle","修理电单车","Membaiki motosikal"]],
+  S: [["Write letters to friends","写信给朋友","Menulis surat kepada rakan"],["Belong to social clubs","参加社交组织","Menyertai kelab sosial"],["Help others with personal problems","帮助他人解决个人问题","Membantu orang lain dengan masalah peribadi"],["Take care of children","照顾孩童","Menjaga kanak-kanak"],["Go to parties or dance","参加舞会或聚会","Menghadiri parti atau tarian"],["Read psychology books","读心理学书籍","Membaca buku psikologi"],["Attend meetings and conferences","出席座谈会或研讨会","Menghadiri mesyuarat dan persidangan"],["Go to sports events","观看体育比赛","Menonton acara sukan"],["Make new friends","结交新朋友","Berkenalan dengan rakan baharu"]],
+  I: [["Read scientific books or magazines","阅读科学书刊杂志","Membaca buku atau majalah sains"],["Work in a laboratory","在试验室工作","Bekerja di makmal"],["Work on a scientific project","参与科研工作","Menjalankan projek penyelidikan"],["Read specialist subjects on my own","自发阅读专家论著","Membaca sendiri bahan pakar"],["Solve math or chess puzzles","解答科学或棋类游戏难题","Menyelesaikan teka-teki matematik atau catur"],["Take physics course","修读物理课程","Mengikuti kursus fizik"],["Take chemistry course","修读化学课程","Mengikuti kursus kimia"],["Take geometry course","修读几何课程","Mengikuti kursus geometri"],["Take biology course","修读生物课程","Mengikuti kursus biologi"]],
+  E: [["Influence others","影响他人","Mempengaruhi orang lain"],["Sell something","推销货品","Menjual sesuatu"],["Discuss politics","评论政治","Membincangkan politik"],["Operate my own services or business","自己开业","Menguruskan perniagaan sendiri"],["Attend conferences","出席研讨会","Menghadiri persidangan"],["Give talks","演讲","Memberi ucapan"],["Supervise the work of others","监督别人工作","Menyelia kerja orang lain"],["Meet important people","会见重要人物","Berjumpa orang penting"],["Lead a group to accomplish a goal","领导组员达成目标","Memimpin kumpulan mencapai matlamat"]],
+  A: [["Create portraits, photographs or drawings","素描，摄影或绘画","Melukis, mengambil gambar atau melukis potret"],["Practice musical instrument","演奏乐器","Bermain alat muzik"],["Design furniture or buildings","设计家具或建筑","Mereka bentuk perabot atau bangunan"],["Play in a band, group or orchestra","参与乐队或交响乐团演奏","Bermain dalam kumpulan muzik atau orkestra"],["Go to recitals, or concerts","出席朗诵会或音乐会","Menghadiri persembahan atau konsert"],["Read plays","读剧本","Membaca skrip drama"],["Read or write poetry","欣赏或写诗","Membaca atau menulis puisi"],["Take art course","进修艺术课程","Mengikuti kursus seni"]],
+  C: [["Keep your desk and room neat","把自己的工作台或房间收拾整洁","Menjaga kekemasan meja atau bilik"],["Type papers or letters","打文件或信件","Menaip dokumen atau surat"],["Add, subtract, multiply and divide numbers in business","计算与生意或簿记有关的数字","Mengira nombor perniagaan (tambah, tolak, darab, bahagi)"],["Operate business machines of any kind","操作各种商用机器","Mengendalikan pelbagai mesin perniagaan"],["Keep detailed records of expenses","维持开销的详细记录","Menyimpan rekod perbelanjaan terperinci"],["Take typewriting course","修打字课程","Mengikuti kursus menaip"],["Take business course","修读商科课程","Mengikuti kursus perniagaan"],["Take commercial math course","修读商用数学课程","Mengikuti kursus matematik perniagaan"],["File letters, reports, records etc","把文件，报告，记录等归档","Memfailkan surat, laporan, rekod dan sebagainya"]],
+};
+
+// ---------------- Section B: Competencies ----------------
+const SECTION_B = {
+  R: [["I know how to use a voltmeter","我会使用电压计","Saya tahu menggunakan meter voltan"],["I have operated power tools such as a drill press or grinder or sewing machine","我会使用电动工具如电钻，磨床或缝纫机","Saya pernah mengendalikan alat kuasa seperti gerudi, pengisar atau mesin jahit"],["I can refinish varnished or stained furniture or woodwork","我能重新上髹陈旧或染污的家具","Saya boleh mengecat semula perabot atau kayu lama"],["I can read blueprints","我能看蓝图","Saya boleh membaca pelan lukisan"],["I can repair furniture","我会修理家具","Saya boleh membaiki perabot"],["I can make mechanical drawings","我会机械制图","Saya boleh melukis lukisan jentera"],["I can make simple repair on a TV set","我会做简单的电视修理","Saya boleh membaiki televisyen secara mudah"],["I can make simple plumbing repairs","我会做简单的排水管修理","Saya boleh membaiki paip air secara mudah"]],
+  I: [["I understand how a vacuum tube works","我明白真空管的原理","Saya faham cara tiub vakum berfungsi"],["I understand the 'half life' of a radioactive element","我明白放射性元素的半衰期","Saya faham 'separuh hayat' unsur radioaktif"],["I can use a logarithmic tables","我会使用对数表","Saya boleh menggunakan jadual logaritma"],["I can use a microscope","我会使用显微镜","Saya boleh menggunakan mikroskop"],["I can identify three constellations of the stars","我能辨认三个星座","Saya boleh mengecam tiga buruj bintang"],["I can describe the function of white blood cells","我能叙述白血球的功能","Saya boleh menerangkan fungsi sel darah putih"],["I can interpret simple chemical formula","我能解释简单的化学方程式","Saya boleh mentafsir formula kimia ringkas"],["I understand why man-made satellites do not fall to earth","我知道为什么人造卫星不会掉下来","Saya faham mengapa satelit buatan manusia tidak jatuh ke bumi"],["I have participated in a scientific fair or contest","我曾参加科学博览或竞赛","Saya pernah menyertai pameran atau pertandingan sains"]],
+  A: [["I can play a musical instrument","我会演奏乐器","Saya boleh bermain alat muzik"],["I can participate in two-/four-part choral singing","我能参加二或四重唱的合唱团","Saya boleh menyertai paduan suara dua atau empat suara"],["I can perform as a musical soloist","我能独唱或独奏","Saya boleh membuat persembahan solo muzik"],["I can act in a play","我能演戏","Saya boleh berlakon dalam drama"],["I can sketch people so that they can be recognized","我能画人物素描而且画得很像","Saya boleh melakar potret orang dengan tepat"],["I can do a painting or sculpture","我能作画或雕塑","Saya boleh melukis atau membuat arca"],["I can make pottery","我能造陶器","Saya boleh membuat tembikar"],["I can design clothing, posters or furniture","我能设计服装，海报或家具","Saya boleh mereka bentuk pakaian, poster atau perabot"],["I write stories or poetry well","我小说和诗都写得不错","Saya pandai menulis cerita atau puisi"]],
+  S: [["I am good at explaining things to others","我善于向人解说","Saya pandai menerangkan sesuatu kepada orang lain"],["I have participated in fund raising drives","我曾参加募捐活动","Saya pernah menyertai kempen kutipan derma"],["I am competent at entertaining people older than I","我善于应酬年龄比我大的人","Saya pandai melayan orang yang lebih tua daripada saya"],["I can be a good host / hostess","我是个好主人","Saya boleh menjadi tuan/tuan rumah yang baik"],["I can teach children easily","我善于教导小孩子","Saya mudah mengajar kanak-kanak"],["I am good at helping people who are troubled or upset","我善于帮助有困难或情绪不好的人","Saya pandai membantu orang yang bermasalah atau sedih"],["I have worked as a volunteer in a hospital, clinic or home","我曾是医院，诊疗所，疗养院的志愿工作者","Saya pernah menjadi sukarelawan di hospital, klinik atau rumah jagaan"],["I can plan work or church social events","我能策划教会或社会工作","Saya boleh merancang aktiviti sosial atau gereja"],["I am a good judge of personality","我善于判断新人的个性","Saya pandai menilai personaliti seseorang"]],
+  E: [["I have been elected to an office in school/college","我曾在中学/高中/初级学院/大学被选为同学组织执委","Saya pernah dipilih memegang jawatan di sekolah/kolej"],["I can supervise the work of others","我能监督他人的工作","Saya boleh menyelia kerja orang lain"],["I have unusual energy and enthusiasm","我有过人的精力和热枕","Saya mempunyai tenaga dan semangat yang luar biasa"],["I am good at getting people to do things my way","我有办法使别人依我的方法办事","Saya pandai membuatkan orang mengikut cara saya"],["I am good at selling ideas to people","我擅长于将想法推销给别人","Saya pandai menjual idea kepada orang lain"],["I have organized a club or activities","我曾组织过俱乐部或其他活动","Saya pernah menganjurkan kelab atau aktiviti"],["I have started my own business or organization","我已开创了自己的事业或机构","Saya pernah memulakan perniagaan atau organisasi sendiri"],["I know how to be a successful leader","我知道如何成为一个成功的领导人","Saya tahu cara menjadi pemimpin yang berjaya"],["I am a good debater","我善于辩论","Saya pandai berdebat"]],
+  C: [["I can type 40 words per minute","我每分钟能打40个字","Saya boleh menaip 40 patah perkataan seminit"],["I can operate a photocopier / fax machine","我会使用影印机或传真机","Saya boleh mengendalikan mesin fotostat atau faks"],["I can take shorthand","我会速记","Saya boleh menulis ringkas (shorthand)"],["I have held an office job","我曾任白领工作","Saya pernah bekerja di pejabat"],["I can use an adding machine","我会用计算机","Saya boleh menggunakan mesin kira"],["I can do a lot of paperwork in a short time","我能在短时间内做完许多文书工作","Saya boleh menyiapkan banyak kerja kertas dalam masa singkat"],["I can operate a personal computer","我能使用个人电脑","Saya boleh mengendalikan komputer peribadi"],["I can post credits and debits","我会簿记","Saya boleh membuat kemasukan debit dan kredit"],["I can keep accurate records of payments or sales","我能精确的记录买卖账目","Saya boleh menyimpan rekod pembayaran atau jualan dengan tepat"]],
+};
+
+// ---------------- Section C: Occupation ----------------
+const SECTION_C = {
+  R: [["Airplane Mechanic","飞机技工","Mekanik Kapal Terbang"],["Auto Mechanic","汽车技工","Mekanik Kereta"],["Carpenter","木匠","Tukang Kayu"],["Bulldozer Operator","推土机司机","Pemandu Jengkaut"],["Surveyor","调查员或测量员","Juruukur"],["Construction Inspector","工地督察员","Penyelia Pembinaan"],["Radio Operator","无线电通讯员","Operator Radio"],["Petrol Station Worker","添油站工人","Pekerja Stesen Minyak"],["Tree Surgeon","树木医生","Pakar Rawatan Pokok"],["Lorry Driver","货车司机","Pemandu Lori"],["Machinist","机械师","Juruteknik Mesin"],["Engineer","工程师","Jurutera"]],
+  S: [["Sociologist","社会学家","Ahli Sosiologi"],["Secondary School Teacher","中学教师","Guru Sekolah Menengah"],["Juvenile Delinquency Expert","少年犯罪问题专家","Pakar Jenayah Juvana"],["Speech Therapist","语言治疗师","Terapis Pertuturan"],["Marriage Counselor","婚姻辅导员","Kaunselor Perkahwinan"],["School Principal","校长","Pengetua Sekolah"],["Social Science Teacher","社会科学教师","Guru Sains Sosial"],["Director of Welfare Agency","福利工作主管","Pengarah Agensi Kebajikan"],["Youth Camp Director","青年营主管","Pengarah Kem Belia"],["Personal Counselor","个人辅导员","Kaunselor Peribadi"],["Psychiatric Case Worker","精神病人调查员","Pekerja Kes Psikiatri"],["Vocational Counselor","职业辅导员","Kaunselor Kerjaya"]],
+  I: [["Meteorologist","气象员","Ahli Meteorologi"],["Biologist","生物学家","Ahli Biologi"],["Astronomer","天文学家","Ahli Astronomi"],["Medical Laboratory Technician","医药化验室技工","Juruteknologi Makmal Perubatan"],["Zoologist","动物学家","Ahli Zoologi"],["Chemist","化学家","Ahli Kimia"],["Independent Research Scientist","独立研究科学家","Saintis Penyelidikan Bebas"],["Writer of Scientific Articles","科技文章作者","Penulis Artikel Sains"],["Editor of Scientific Articles","科技刊物编辑","Penyunting Penerbitan Sains"],["Botanist","植物学家","Ahli Botani"],["Scientific Research Worker","科研工作者","Pekerja Penyelidikan Sains"],["Physicist","物理学家","Ahli Fizik"]],
+  E: [["Currency Speculator (Buyer)","货币投机者","Spekulator Mata Wang (Pembeli)"],["Advertising Representative","广告商营业代表","Wakil Jualan Pengiklanan"],["Manufacturer's Representative","厂家营业代表","Wakil Jualan Kilang"],["Television Producer","电视导播","Penerbit Televisyen"],["Hotel Manager","旅店经理","Pengurus Hotel"],["Business Executive","业务执行员","Eksekutif Perniagaan"],["Restaurant Manager","餐馆经理","Pengurus Restoran"],["Master of Ceremonies","礼仪负责人","Pengacara Majlis"],["Salesperson","促销人员","Jurujual"],["Sports Promoter","体育促销商","Promoter Sukan"],["Sales Manager","营业经理","Pengurus Jualan"]],
+  A: [["Poet","诗人","Penyair"],["Symphony Conductor","交响乐队指挥","Konduktor Orkestra"],["Musician","音乐家","Ahli Muzik"],["Author","作家","Penulis"],["Commercial Artist","广告美术员","Artis Komersial"],["Free-lance Writer","自由撰稿人","Penulis Bebas"],["Journalist","新闻工作者","Wartawan"],["Portrait Artist","人像画家","Pelukis Potret"],["Concert Singer","音乐会演唱家","Penyanyi Konsert"],["Composer","作曲家","Komposer"],["Playwright","剧作家","Penulis Drama"],["Cartoonist","卡通画家","Pelukis Kartun"]],
+  C: [["Bookkeeper","簿记员","Jurubuku"],["Business Teacher","商业教员","Guru Perniagaan"],["Budget Reviewer","预算监察员","Penyemak Bajet"],["Certified Public Accountant","合格公共会计师","Akauntan Awam Bertauliah"],["Credit Investigator","信用调查员","Penyiasat Kredit"],["Court Stenographer","法庭速记员","Jurutranskrip Mahkamah"],["Bank Teller","银行出纳员","Juruwang Bank"],["Tax Expert","税务专家","Pakar Cukai"],["Inventory Controller","存货管理员","Pengawal Inventori"],["IBM Equipment Operator","IBM 设备操作员","Operator Peralatan IBM"],["Financial Analyst","金融分析员","Penganalisis Kewangan"],["Cost Estimator","成本估值员","Penganggar Kos"]],
+};
+
+// ---------------- Section D: Self-Estimates ----------------
+const SECTION_D = [
+  { letter: "R", en: "Mechanical Ability", zh: "机械才能", ms: "Kebolehan Mekanikal" },
+  { letter: "I", en: "Scientific Ability", zh: "科学知识", ms: "Kebolehan Saintifik" },
+  { letter: "A", en: "Artistic Ability", zh: "艺术才华", ms: "Kebolehan Artistik" },
+  { letter: "S", en: "Teaching Ability", zh: "教学能力", ms: "Kebolehan Mengajar" },
+  { letter: "E", en: "Sales Ability", zh: "推销能力", ms: "Kebolehan Jualan" },
+  { letter: "C", en: "Clerical Ability", zh: "文书能力", ms: "Kebolehan Perkeranian" },
+  { letter: "R", en: "Manual Skills", zh: "手艺", ms: "Kemahiran Tangan" },
+  { letter: "I", en: "Math Ability", zh: "计算能力", ms: "Kebolehan Matematik" },
+  { letter: "A", en: "Musical Ability", zh: "音乐才华", ms: "Kebolehan Muzik" },
+  { letter: "S", en: "Friendliness", zh: "友善程度", ms: "Keramahan" },
+  { letter: "E", en: "Managerial Skills", zh: "管理技能", ms: "Kemahiran Pengurusan" },
+  { letter: "C", en: "Office Skills", zh: "文员事务技能", ms: "Kemahiran Pejabat" },
+];
+
+
+// ---------------- State ----------------
+const state = {
+  A: {}, B: {}, C: {}, // checkbox states, keyed by "letter-index"
+  D: SECTION_D.map(() => 0), // 0 means unset, 1-7 rating
+  client: { id: null, name: "", dob: "", phone: "", occupation: "" },
+};
+
+// ---------------- Local storage (per-device, offline) ----------------
+const STORAGE_KEY = "cfg_records_v1";
+let storageAvailable = true;
+try {
+  const t = "__cfg_test__";
+  localStorage.setItem(t, "1");
+  localStorage.removeItem(t);
+} catch (e) {
+  storageAvailable = false;
+}
+
+function loadRecords() {
+  if (!storageAvailable) return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+function saveRecords(list) {
+  if (!storageAvailable) return false;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+let saveStatusTimer = null;
+function esc(v) {
+  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+const DL = {
+  async save(req) {
+    const fn = req.filename, d = req.data;
+    const blob = d instanceof Blob ? d : new Blob([d], { type: /\.json$/.test(fn) ? "application/json" : "text/plain" });
+    try {
+      const file = new File([blob], fn, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: fn }); return { status: "saved" }; }
+        catch (e) { if (e && e.name === "AbortError") throw { code: "declined" }; }
+      }
+    } catch (e) { if (e && e.code === "declined") throw e; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return { status: "saved" };
+  }
+};
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); }
+
+function showSaveStatus(msg, cls) {
+  const el = document.getElementById("save-status");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = "save-status" + (cls ? " " + cls : "");
+  if (saveStatusTimer) clearTimeout(saveStatusTimer);
+  if (msg) {
+    saveStatusTimer = setTimeout(() => { el.textContent = ""; el.className = "save-status"; }, 3200);
+  }
+}
+
+// Autosave current session into the records list whenever name is filled in
+function autoSaveCurrent() {
+  if (!state.client.name || !state.client.name.trim()) return;
+  if (!storageAvailable) {
+    showSaveStatus("⚠ 此设备无法自动存档，请用导出功能备份 / Storage unavailable, use Export", "warn");
+    return;
+  }
+  if (!state.client.id) state.client.id = "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  const totals = computeTotals();
+  const ranked = ORDER.map((l) => ({ letter: l, score: totals[l] })).sort((a, b) => b.score - a.score);
+  const records = loadRecords();
+  const idx = records.findIndex((r) => r.id === state.client.id);
+  const record = {
+    id: state.client.id,
+    name: state.client.name,
+    dob: state.client.dob,
+    phone: state.client.phone,
+    occupation: state.client.occupation,
+    savedAt: new Date().toISOString(),
+    totals: totals,
+    top3: ranked.slice(0, 3),
+    answers: { A: state.A, B: state.B, C: state.C, D: state.D },
+  };
+  if (idx >= 0) records[idx] = record; else records.unshift(record);
+  const ok = saveRecords(records);
+  showSaveStatus(ok ? "✓ 已自动存档 Auto-saved" : "⚠ 存档失败 Save failed", ok ? "saved" : "warn");
+}
+
+function onClientFieldChange(field, value) {
+  state.client[field] = value;
+  autoSaveCurrent();
+}
+
+let pendingDeleteId = null;
+function deleteRecord(id) {
+  if (pendingDeleteId !== id) {
+    pendingDeleteId = id;
+    const q = document.getElementById("records-search");
+    filterRecords(q ? q.value : "");
+    setTimeout(() => { if (pendingDeleteId === id) { pendingDeleteId = null; const q2 = document.getElementById("records-search"); if (currentTab === "records") filterRecords(q2 ? q2.value : ""); } }, 4000);
+    return;
+  }
+  pendingDeleteId = null;
+  const records = loadRecords().filter((r) => r.id !== id);
+  saveRecords(records);
+  renderTab("records");
+}
+
+function loadRecordIntoSession(id) {
+  const records = loadRecords();
+  const rec = records.find((r) => r.id === id);
+  if (!rec) return;
+  state.client = { id: rec.id, name: rec.name, dob: rec.dob, phone: rec.phone, occupation: rec.occupation };
+  state.A = rec.answers.A || {};
+  state.B = rec.answers.B || {};
+  state.C = rec.answers.C || {};
+  state.D = rec.answers.D || SECTION_D.map(() => 0);
+  switchTab("results");
+  renderClientBar();
+}
+
+async function exportAllRecords() {
+  const records = loadRecords();
+  if (!records.length) { showSaveStatus("还没有记录可导出 No records to export", "warn"); return; }
+  if (!DL) { showSaveStatus("此环境无法保存文件，请用手机或电脑浏览器打开 Cannot save files here", "warn"); return; }
+  try {
+    await DL.save({ filename: "CFG_records_" + new Date().toISOString().slice(0, 10) + ".json", data: JSON.stringify(records, null, 2) });
+    showSaveStatus("✓ 已导出 Exported", "saved");
+  } catch (e) {
+    if (e && e.code === "declined") return;
+    showSaveStatus("⚠ 导出失败 Export failed", "warn");
+  }
+}
+
+function importRecordsFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!Array.isArray(imported)) throw new Error("bad format");
+      const existing = loadRecords();
+      const existingIds = new Set(existing.map((r) => r.id));
+      let added = 0;
+      imported.forEach((r) => {
+        if (r && typeof r.id === "string" && /^[\w-]+$/.test(r.id) && r.totals && r.answers && !existingIds.has(r.id)) { existing.unshift(r); added++; }
+      });
+      saveRecords(existing);
+      showSaveStatus("✓ 导入完成，新增 " + added + " 笔 / Imported " + added + " new", "saved");
+      renderTab("records");
+    } catch (err) {
+      showSaveStatus("⚠ 导入失败，文件格式不正确 / Import failed", "warn");
+    }
+  };
+  reader.readAsText(file);
+  input.value = "";
+}
+
+function renderClientBar() {
+  const bar = document.getElementById("client-bar");
+  if (!bar) return;
+  const fields = [
+    { key: "name", label: "姓名 Name", type: "text" },
+    { key: "dob", label: "出生日期 D.O.B", type: "date" },
+    { key: "phone", label: "电话号码 Phone", type: "tel" },
+    { key: "occupation", label: "职业 Occupation", type: "text" },
+  ];
+  let html = "";
+  fields.forEach((f) => {
+    html += '<div class="client-field"><label>' + f.label + '</label><input type="' + f.type + '" id="client-' + f.key + '" value="' + esc(state.client[f.key] || "") + '" oninput="onClientFieldChange(&quot;' + f.key + '&quot;, this.value)"></div>';
+  });
+  bar.innerHTML = html;
+}
+
+function letterCard(letter, items, sectionKey) {
+  const info = LETTERS[letter];
+  let html = '<div class="letter-card">';
+  html += '<div class="letter-head"><div class="letter-badge">' + letter + '</div><div class="letter-name">' + info.zh + '<span class="en">' + info.en + '</span><span class="ms">' + LETTERS_MS[letter] + '</span></div></div>';
+  items.forEach((item, idx) => {
+    const id = sectionKey + "-" + letter + "-" + idx;
+    html += '<div class="item-row">';
+    html += '<input type="checkbox" id="' + id + '" data-section="' + sectionKey + '" data-letter="' + letter + '" onchange="onCheck(this)">';
+    html += '<label for="' + id + '"><span class="zh">' + item[1] + '</span><span class="en">' + item[0] + '</span><span class="ms">' + item[2] + '</span></label>';
+    html += '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderSection(sectionData, sectionKey, titleZh, titleEn, subZh) {
+  let html = '<div class="section-title">' + titleZh + ' <span style="font-weight:400;color:var(--muted);font-size:14px;">' + titleEn + '</span></div>';
+  html += '<div class="section-sub">' + subZh + '</div>';
+  html += '<div class="grid6">';
+  ORDER.forEach((letter) => {
+    if (sectionData[letter]) {
+      html += letterCard(letter, sectionData[letter], sectionKey);
+    }
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderD() {
+  let html = '<div class="section-title">D. 自估 <span style="font-weight:400;color:var(--muted);font-size:14px;">Self-Estimates / Anggaran Sendiri</span></div>';
+  html += '<div class="section-sub">根据下列各项特点，与同年龄的人比较，为自己的能力打分（1 = 低 Low，7 = 高 High）<br>Rate yourself vs peers your age (1 = Low, 7 = High) · Nilai diri anda berbanding rakan sebaya (1 = Rendah, 7 = Tinggi)</div>';
+  html += '<div class="d-rows">';
+  SECTION_D.forEach((cat, idx) => {
+    html += '<div class="d-card">';
+    html += '<div class="d-letter">' + cat.letter + '</div>';
+    html += '<div class="d-cat">' + cat.zh + '</div>';
+    html += '<div class="d-cat-en">' + cat.en + '</div>';
+    html += '<div class="d-cat-ms">' + cat.ms + '</div>';
+    html += '<div class="scale" id="d-scale-' + idx + '">';
+    for (let v = 1; v <= 7; v++) {
+      html += '<button data-idx="' + idx + '" data-val="' + v + '" onclick="onDClick(this)">' + v + '</button>';
+    }
+    html += '</div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+// ---------------- Score band ----------------
+function scoreBand(score) {
+  if (score >= 36) return { zh: "Superior 罕见", en: "Superior", note: "非常罕见，属于重点培养对象" };
+  if (score >= 30) return { zh: "Very Good 优秀", en: "Very Good", note: "优秀基因，高潜力人才" };
+  if (score >= 25) return { zh: "Good 良好", en: "Good", note: "表现良好，值得关注" };
+  if (score >= 20) return { zh: "Acceptable 尚可", en: "Acceptable", note: "结果不错，适合朝这个方向发展" };
+  return { zh: "Developing 待发展", en: "Developing", note: "这个维度还在发展中，不是唯一判断标准" };
+}
+
+// ---------------- Pair commentary (15 combinations) ----------------
+const PAIR_SCRIPTS_ML = {
+  "RI": {
+    zh: { title: "R + I 组合", sub: "实际型 + 研究型 · 动手又爱钻研",
+      open: "你是不是那种，喜欢自己动手把一件事搞懂，而不是听别人讲一遍就算了？",
+      core: ["R 和 I 都高的人，通常对『眼见为实』有种执着——你不太容易被空泛的道理说服，你更相信自己拆解、验证过的东西。","而且我猜，你做事讲求效率和结果，不喜欢花太多时间在『看起来很忙』但没有实际产出的事情上。"],
+      close: "这种人一旦认定一件事有道理，行动力反而比谁都强——因为你不是被说服的，是自己想通的。",
+      advice: "R+I 组合偏技术/务实导向，不是天生的社交型。适合负责产品知识钻研、系统/流程优化、或用「数据+逻辑」说服客户的顾问式销售，不建议要求他做高频陌生社交。" },
+    en: { title: "R + I Combination", sub: "Realistic + Investigative · Hands-on and analytical",
+      open: "Are you the type who likes to figure things out yourself, rather than just taking someone's word for it?",
+      core: ["People high in both R and I tend to believe firmly in \u201cseeing is believing\u201d \u2014 you're not easily swayed by vague arguments; you trust what you've taken apart and verified yourself.", "And I'd guess you're results-driven \u2014 you don't like spending time on things that \u201clook busy\u201d but produce nothing concrete."],
+      close: "Once this type is convinced something makes sense, their follow-through is stronger than most \u2014 because they weren't talked into it, they worked it out themselves.",
+      advice: "The R+I combination leans technical and practical rather than naturally social. Well suited to product-knowledge mastery, systems/process optimisation, or a data-and-logic consultative sales style \u2014 not recommended for high-frequency cold social prospecting." },
+    ms: { title: "Gabungan R + I", sub: "Realistik + Penyelidikan \u00b7 Suka bertindak sendiri dan menganalisis",
+      open: "Adakah anda jenis yang suka menyelesaikan sesuatu sendiri, bukan sekadar menerima kata orang lain?",
+      core: ["Orang yang tinggi dalam R dan I biasanya sangat percaya kepada \u201cmelihat adalah mempercayai\u201d \u2014 anda tidak mudah yakin dengan hujah yang kosong; anda lebih percaya perkara yang anda sendiri bongkar dan sahkan.", "Dan saya rasa anda mementingkan hasil \u2014 anda tidak suka menghabiskan masa pada perkara yang \u201ckelihatan sibuk\u201d tetapi tiada hasil sebenar."],
+      close: "Apabila jenis ini yakin sesuatu itu masuk akal, tindakan mereka lebih kuat daripada kebanyakan orang \u2014 kerana mereka bukan dipujuk, mereka sendiri yang faham.",
+      advice: "Gabungan R+I lebih condong kepada teknikal/praktikal, bukan jenis sosial semula jadi. Sesuai untuk mendalami pengetahuan produk, mengoptimumkan sistem/proses, atau jualan gaya perunding berasaskan data dan logik \u2014 tidak digalakkan untuk prospek sejuk secara sosial berkekerapan tinggi." },
+  },
+  "RA": {
+    zh: { title: "R + A 组合", sub: "实际型 + 艺术型 · 动手又有个人风格",
+      open: "你这个人是不是挺矛盾的——一方面很实际，另一方面又有自己一套审美和坚持？",
+      core: ["R 和 A 都高的人，通常喜欢『亲手做出来』的成就感，而且做出来的东西还讲究好不好看、顺不顺手，不是随便交差。","你可能不太喜欢照本宣科的规矩，你更相信自己摸索出来的方法，就算别人觉得你固执，你还是坚持自己的做法。"],
+      close: "这种人做事有自己的风格和标准，一旦上手，做出来的东西往往比标准流程更有辨识度。",
+      advice: "R+A 组合动手能力强又有个人风格，适合产品展示道具/文宣设计、活动布置这类需要「动手+美感」的支援角色，业务上偏好独立作业而非团队式陌生开发。" },
+    en: { title: "R + A Combination", sub: "Realistic + Artistic \u00b7 Hands-on with a personal style",
+      open: "Aren't you a bit of a contradiction \u2014 very practical on one hand, but with your own sense of taste and standards on the other?",
+      core: ["People high in both R and A usually love the satisfaction of \u201cmaking it themselves,\u201d and what they make has to look and feel right too \u2014 not just something handed in.", "You probably don't love following instructions to the letter; you trust methods you've worked out yourself, even if others call you stubborn about it."],
+      close: "This type has their own style and standard \u2014 once they get the hang of something, what they produce is usually more distinctive than the standard process.",
+      advice: "R+A combines strong hands-on ability with personal style \u2014 well suited to product display props, promotional design, or event setup roles that need \u201chands-on + aesthetic sense.\u201d In sales, they prefer working independently rather than team-based cold prospecting." },
+    ms: { title: "Gabungan R + A", sub: "Realistik + Artistik \u00b7 Suka bertindak sendiri dengan gaya peribadi",
+      open: "Bukankah anda agak bercanggah \u2014 sangat praktikal di satu pihak, tetapi ada citarasa dan prinsip sendiri di pihak lain?",
+      core: ["Orang yang tinggi dalam R dan A biasanya suka kepuasan \u201cmembuat sendiri,\u201d dan hasil kerja mereka mesti kelihatan elok dan selesa \u2014 bukan sekadar menyerahkan kerja.", "Anda mungkin kurang suka ikut peraturan secara membuta tuli; anda lebih percaya kaedah yang anda cari sendiri, walaupun orang kata anda degil."],
+      close: "Jenis ini mempunyai gaya dan piawaian sendiri \u2014 apabila sudah mahir, hasil kerja mereka selalunya lebih tersendiri berbanding proses standard.",
+      advice: "Gabungan R+A menggabungkan kemahiran praktikal yang kuat dengan gaya peribadi \u2014 sesuai untuk reka bentuk paparan produk, bahan promosi, atau persediaan acara yang memerlukan \u201ctangan + estetika.\u201d Dalam jualan, mereka lebih suka bekerja sendiri berbanding prospek sejuk berpasukan." },
+  },
+  "RS": {
+    zh: { title: "R + S 组合", sub: "实际型 + 社交型 · 少见的『务实热心人』",
+      open: "你这个组合我要多看两眼……你是不是那种，嘴上不太会说漂亮话，但真的有事的时候，你是会卷起袖子来帮忙的那种人？",
+      core: ["R 和 S 同时高的人不算常见——你帮人不是靠嘴巴安慰，是靠实际行动，别人有困难，你会想的是『我能做什么』而不是『我该说什么』。","你可能不太享受纯聊天式的社交，但只要是有明确目的、能实际解决问题的互动，你反而很投入。"],
+      close: "这种人建立信任的方式很特别——不是靠话术，是靠『说到做到』，一旦客户认定你靠谱，忠诚度会很高。",
+      advice: "R+S 组合适合走服务型销售路线——重视售后、理赔协助、实际问题解决，而非话术式陌生开发。这类人做熟客经营、转介绍会比冷开发更有效。" },
+    en: { title: "R + S Combination", sub: "Realistic + Social \u00b7 The rare \u201cpractical helper\u201d",
+      open: "This combination is worth a second look \u2014 you're not big on smooth talk, but when something really needs doing, you're the one who rolls up your sleeves, right?",
+      core: ["It's uncommon to see R and S both high \u2014 you help people through action, not comfort talk. When someone's in trouble, you're thinking \u201cwhat can I do\u201d rather than \u201cwhat should I say.\u201d", "You might not enjoy small talk for its own sake, but you get fully engaged the moment an interaction has a clear purpose and actually solves something."],
+      close: "This type builds trust in an unusual way \u2014 not through pitch, but by following through on what they say. Once a client sees you as reliable, their loyalty runs deep.",
+      advice: "R+S is well suited to service-oriented sales \u2014 strong on after-sales support, claims assistance, and practical problem-solving, rather than scripted cold prospecting. This type does better nurturing existing clients and referrals than cold-calling." },
+    ms: { title: "Gabungan R + S", sub: "Realistik + Sosial \u00b7 \u201cPenolong praktikal\u201d yang jarang ditemui",
+      open: "Gabungan ini menarik perhatian saya \u2014 anda bukan jenis yang pandai bercakap manis, tetapi bila benar-benar diperlukan, anda jenis yang turun tangan membantu, betul?",
+      core: ["Jarang dijumpai orang yang tinggi dalam R dan S serentak \u2014 anda membantu orang melalui tindakan, bukan kata-kata penghiburan. Bila seseorang menghadapi masalah, anda fikir \u201capa yang boleh saya buat\u201d bukan \u201capa yang perlu saya cakap.\u201d", "Anda mungkin kurang seronok dengan bualan kosong, tetapi bila interaksi ada tujuan jelas dan benar-benar menyelesaikan masalah, anda sangat terlibat."],
+      close: "Jenis ini membina kepercayaan dengan cara yang istimewa \u2014 bukan melalui pujukan, tetapi dengan \u201ckata serupa bikin\u201d. Sebaik pelanggan percaya anda boleh diharap, kesetiaan mereka sangat tinggi.",
+      advice: "Gabungan R+S sesuai untuk jualan berorientasikan perkhidmatan \u2014 kuat dalam sokongan selepas jualan, bantuan tuntutan, dan penyelesaian masalah praktikal, bukan prospek sejuk berskrip. Jenis ini lebih berkesan menguruskan pelanggan sedia ada dan rujukan berbanding panggilan sejuk." },
+  },
+  "RE": {
+    zh: { title: "R + E 组合", sub: "实际型 + 企业型 · 实干型领导",
+      open: "你是不是那种，讲太多虚的东西你会不耐烦，但只要方向对、目标明确，你就会自己冲第一个的人？",
+      core: ["R 和 E 都高的人，通常不喜欢空谈战略，你更相信『做出来给你看』——你的领导力不是靠嘴巴服众，是靠自己先做到。","而且我猜，你对『没有效率』的事情容忍度很低，开会开太久、流程太繁琐，你会觉得浪费时间。"],
+      close: "这种人当 Leader 有种特别的说服力——因为团队看到的不是你在指挥，而是你在带头做。",
+      advice: "R+E 组合是很好的『带头冲业绩』型人才，适合放在需要实战示范的角色（如新人跟访、开拓新市场），比起坐下来做行政管理，更适合让他冲在第一线。" },
+    en: { title: "R + E Combination", sub: "Realistic + Enterprising \u00b7 A hands-on kind of leader",
+      open: "Do you get impatient with too much theory, but the moment the goal is clear, you're the first one charging ahead?",
+      core: ["People high in both R and E usually dislike abstract strategy talk \u2014 you'd rather \u201cshow, not tell.\u201d Your leadership doesn't come from talking people round, it comes from doing it yourself first.", "And I'd guess you have very little patience for inefficiency \u2014 long meetings and overcomplicated processes feel like a waste of time to you."],
+      close: "This type has a distinctive kind of persuasiveness as a leader \u2014 because the team doesn't see you giving orders, they see you leading from the front.",
+      advice: "R+E makes a great \u201clead-from-the-front\u201d performer \u2014 well suited to roles that call for hands-on demonstration, like accompanying new agents or opening new markets. Better placed on the front line than behind a desk doing admin." },
+    ms: { title: "Gabungan R + E", sub: "Realistik + Berdaya Usaha \u00b7 Pemimpin jenis praktikal",
+      open: "Adakah anda cepat hilang sabar dengan terlalu banyak teori, tetapi sebaik arah tuju jelas, andalah yang pertama bertindak?",
+      core: ["Orang yang tinggi dalam R dan E biasanya tidak suka bercakap strategi secara abstrak \u2014 anda lebih suka \u201ctunjuk, bukan cakap.\u201d Kepemimpinan anda bukan datang daripada memujuk orang, tetapi daripada anda sendiri buat dahulu.", "Dan saya rasa anda kurang sabar dengan ketidakcekapan \u2014 mesyuarat panjang dan proses yang rumit terasa seperti membazir masa bagi anda."],
+      close: "Jenis ini mempunyai daya pujukan yang tersendiri sebagai pemimpin \u2014 kerana pasukan tidak melihat anda memberi arahan, tetapi melihat anda memimpin di barisan hadapan.",
+      advice: "Gabungan R+E adalah jenis \u201cpemimpin barisan hadapan\u201d yang baik \u2014 sesuai untuk peranan yang memerlukan demonstrasi praktikal, seperti mendampingi ejen baharu atau membuka pasaran baharu. Lebih sesuai di barisan hadapan berbanding kerja pentadbiran di pejabat." },
+  },
+  "RC": {
+    zh: { title: "R + C 组合", sub: "实际型 + 传统型 · 严谨的执行者",
+      open: "你是不是那种，交代给你的事情，一定会一步一步做到位，不喜欢中途乱改的人？",
+      core: ["R 和 C 都高的人，通常很讲求『按规矩来』——不是因为没有主见，而是你相信『照着对的流程走，结果不会差』。","你可能不太喜欢临时变来变去的安排，你更喜欢事先规划好、按部就班执行的节奏。"],
+      close: "这种人是团队里最稳的那一种——别人容易三分钟热度，你反而是坚持到最后、把事情做完的人。",
+      advice: "R+C 组合是执行力和可靠度都很高的类型，适合负责保单文书、理赔流程、活动执行这类需要精确度的工作，不适合放在需要高度即兴应变的业务前线。" },
+    en: { title: "R + C Combination", sub: "Realistic + Conventional \u00b7 The disciplined executor",
+      open: "Are you the type who, once given a task, will see it through step by step and doesn't like it being changed halfway?",
+      core: ["People high in both R and C usually value \u201cdoing it by the book\u201d \u2014 not because you lack opinions, but because you believe following the right process gets the right result.", "You probably dislike last-minute changes; you prefer planning ahead and executing at a steady, methodical pace."],
+      close: "This type is the steadiest one on the team \u2014 while others lose interest after three minutes, you're the one who sees things through to the end.",
+      advice: "R+C combines strong execution with high reliability \u2014 well suited to policy documentation, claims processing, or event execution roles that require precision. Not ideal for front-line sales that demand a lot of improvisation." },
+    ms: { title: "Gabungan R + C", sub: "Realistik + Konvensional \u00b7 Pelaksana yang berdisiplin",
+      open: "Adakah anda jenis yang, bila diberi tugasan, akan menyiapkannya langkah demi langkah dan tidak suka diubah separuh jalan?",
+      core: ["Orang yang tinggi dalam R dan C biasanya menghargai \u201cmengikut peraturan\u201d \u2014 bukan kerana tiada pendirian, tetapi kerana anda percaya proses yang betul membawa hasil yang betul.", "Anda mungkin kurang suka perubahan saat akhir; anda lebih suka merancang awal dan melaksanakan secara sistematik."],
+      close: "Jenis ini paling stabil dalam pasukan \u2014 orang lain mudah hilang minat, tetapi andalah yang bertahan sehingga kerja selesai.",
+      advice: "Gabungan R+C menggabungkan pelaksanaan yang kuat dengan kebolehpercayaan tinggi \u2014 sesuai untuk dokumentasi polisi, pemprosesan tuntutan, atau pelaksanaan acara yang memerlukan ketepatan. Kurang sesuai untuk barisan hadapan jualan yang memerlukan banyak improvisasi." },
+  },
+  "IA": {
+    zh: { title: "I + A 组合", sub: "研究型 + 艺术型 · 独立思考的创意人",
+      open: "你是不是那种，喜欢自己一个人把一件事想透，而且想出来的角度常常跟别人不太一样？",
+      core: ["I 和 A 都高的人，通常思维比较跳脱——你不满足于表面的答案，你会一直往下挖，直到找到你自己觉得『对』的解释。","而且你可能不太喜欢被打断思路，你需要一点自己的空间，才能把想法整理清楚。"],
+      close: "这种人的价值在于『别人想不到的角度』，一旦给你空间去想，你常常能提出让人眼前一亮的点子。",
+      advice: "I+A 组合是很好的内容/企划人才，适合负责营销文案、内容创作、教材设计，不适合要求他做高强度、高频率的陌生开发式社交。" },
+    en: { title: "I + A Combination", sub: "Investigative + Artistic \u00b7 The independent creative thinker",
+      open: "Do you like working things out alone, and do you often end up seeing an angle nobody else does?",
+      core: ["People high in both I and A tend to think outside the box \u2014 you're not satisfied with surface answers; you keep digging until you find an explanation that feels right to you.", "And you probably don't like being interrupted mid-thought; you need a bit of space of your own to get your ideas organised."],
+      close: "This type's value lies in \u201cangles others don't see.\u201d Given room to think, they often come up with ideas that genuinely surprise people.",
+      advice: "I+A makes great content/planning talent \u2014 well suited to marketing copy, content creation, or training material design. Not suited to high-intensity, high-frequency cold-prospecting social work." },
+    ms: { title: "Gabungan I + A", sub: "Penyelidikan + Artistik \u00b7 Pemikir kreatif yang berdikari",
+      open: "Adakah anda suka menyelesaikan sesuatu sendirian, dan selalunya anda nampak sudut pandangan yang orang lain tak nampak?",
+      core: ["Orang yang tinggi dalam I dan A biasanya berfikir di luar kotak \u2014 anda tidak berpuas hati dengan jawapan permukaan; anda terus menggali sehingga jumpa penjelasan yang anda rasa betul.", "Dan anda mungkin kurang suka diganggu semasa berfikir; anda perlukan sedikit ruang sendiri untuk menyusun idea."],
+      close: "Nilai jenis ini terletak pada \u201csudut yang orang lain tak terfikir.\u201d Bila diberi ruang untuk berfikir, anda selalunya mencetuskan idea yang mengejutkan orang.",
+      advice: "Gabungan I+A adalah bakat kandungan/perancangan yang baik \u2014 sesuai untuk penulisan pemasaran, penciptaan kandungan, atau reka bentuk bahan latihan. Tidak sesuai untuk kerja sosial prospek sejuk berintensiti dan berkekerapan tinggi." },
+  },
+  "IS": {
+    zh: { title: "I + S 组合", sub: "研究型 + 社交型 · 用专业帮助人的顾问型",
+      open: "你是不是那种，别人有问题来问你，你会想先搞清楚原因，才给建议，而不是随口安慰几句？",
+      core: ["I 和 S 都高的人，通常帮人的方式比较『理性又温暖』——你会认真研究对方的状况，再给出真正有用的建议，而不是场面话。","你可能对『纯粹应酬』没什么兴趣，但只要是能实际帮到人的深度对话，你会很投入。"],
+      close: "这种人特别适合做『顾问式』的角色——客户信任你，不是因为你嘴甜，是因为你讲的东西真的有道理、真的帮到他们。",
+      advice: "I+S 组合是理想的顾问型业务人才，擅长财务规划、需求分析式销售，适合负责客户深度需求挖掘、售后咨询，转化率往往比话术型销售更持久。" },
+    en: { title: "I + S Combination", sub: "Investigative + Social \u00b7 The consultant who helps through expertise",
+      open: "When someone comes to you with a problem, do you want to understand the real cause first before giving advice, rather than just offering a quick comfort line?",
+      core: ["People high in both I and S tend to help in a way that's \u201crational yet warm\u201d \u2014 you genuinely study the person's situation before giving advice that's actually useful, not just polite words.", "You might not care much for small talk, but you get fully engaged in deep conversations that genuinely help someone."],
+      close: "This type is especially suited to a consultant-style role \u2014 clients trust you not because you're smooth-talking, but because what you say genuinely makes sense and genuinely helps.",
+      advice: "I+S is an ideal consultative sales profile \u2014 strong in financial planning and needs-based selling. Well suited to deep client needs discovery and after-sales consultation; conversion tends to be more durable than script-driven selling." },
+    ms: { title: "Gabungan I + S", sub: "Penyelidikan + Sosial \u00b7 Perunding yang membantu melalui kepakaran",
+      open: "Bila seseorang datang dengan masalah, adakah anda mahu memahami puncanya dahulu sebelum memberi nasihat, bukan sekadar kata-kata pujukan ringkas?",
+      core: ["Orang yang tinggi dalam I dan S biasanya membantu dengan cara \u201crasional tetapi hangat\u201d \u2014 anda benar-benar mengkaji situasi seseorang sebelum memberi nasihat yang benar-benar berguna, bukan kata-kata basa-basi.", "Anda mungkin kurang berminat dengan bualan kosong, tetapi anda sangat terlibat dalam perbualan mendalam yang benar-benar membantu."],
+      close: "Jenis ini amat sesuai untuk peranan gaya perunding \u2014 pelanggan mempercayai anda bukan kerana pandai bercakap, tetapi kerana apa yang anda katakan benar-benar masuk akal dan benar-benar membantu.",
+      advice: "Gabungan I+S adalah profil jualan perundingan yang ideal \u2014 kuat dalam perancangan kewangan dan jualan berasaskan keperluan. Sesuai untuk penerokaan keperluan pelanggan secara mendalam dan khidmat susulan; kadar penukaran selalunya lebih tahan lama berbanding jualan berskrip." },
+  },
+  "IE": {
+    zh: { title: "I + E 组合", sub: "研究型 + 企业型 · 理性的野心家",
+      open: "你是不是那种，有野心，但不喜欢靠嘴巴说服人，你更喜欢用数据和逻辑让人心服口服？",
+      core: ["I 和 E 同时高的人不算常见——你有企图心，但你的说服方式是理性的，你会先把事情研究透，再用逻辑去影响别人，而不是靠魅力或人情。","你可能对『纯粹靠关系』的做法有点不以为然，你更相信『讲道理、拿数据』才是真本事。"],
+      close: "这种人一旦把一件事研究透了，说服力反而比很多外向型的人更强——因为你讲的东西站得住脚。",
+      advice: "I+E 组合适合走『专业型领导』路线——擅长用数据、市场分析说服客户和团队，适合负责产品培训、市场研究，或高端客户的理性说服式销售。" },
+    en: { title: "I + E Combination", sub: "Investigative + Enterprising \u00b7 The rational achiever",
+      open: "Are you ambitious, but not one for talking people round \u2014 you'd rather win them over with data and logic?",
+      core: ["It's uncommon to see I and E both high \u2014 you're driven, but your way of persuading is rational: you study a matter thoroughly first, then use logic to influence people, rather than charm or connections.", "You might be a little skeptical of \u201cwinning purely on relationships\u201d; you believe real skill lies in reasoning things through with solid data."],
+      close: "Once this type has fully researched something, their persuasiveness often exceeds that of more outgoing types \u2014 because what they say actually holds up.",
+      advice: "I+E fits a \u201cprofessional leadership\u201d path \u2014 skilled at persuading clients and teams with data and market analysis. Well suited to product training, market research, or rational, evidence-based selling to sophisticated clients." },
+    ms: { title: "Gabungan I + E", sub: "Penyelidikan + Berdaya Usaha \u00b7 Pencapai yang rasional",
+      open: "Adakah anda bercita-cita tinggi, tetapi bukan jenis yang suka memujuk orang \u2014 anda lebih suka meyakinkan mereka dengan data dan logik?",
+      core: ["Jarang dijumpai orang yang tinggi dalam I dan E serentak \u2014 anda bermotivasi tinggi, tetapi cara anda memujuk adalah rasional: anda kaji sesuatu perkara dengan mendalam dahulu, kemudian gunakan logik untuk mempengaruhi orang, bukan daya tarikan atau hubungan.", "Anda mungkin agak skeptikal terhadap \u201cmenang semata-mata melalui hubungan\u201d; anda percaya kemahiran sebenar terletak pada hujah yang disokong data yang kukuh."],
+      close: "Apabila jenis ini sudah mengkaji sesuatu secara mendalam, daya pujukan mereka selalunya lebih kuat daripada orang yang lebih peramah \u2014 kerana apa yang mereka katakan benar-benar berasas.",
+      advice: "Gabungan I+E sesuai dengan laluan \u201ckepemimpinan profesional\u201d \u2014 mahir memujuk pelanggan dan pasukan dengan data dan analisis pasaran. Sesuai untuk latihan produk, penyelidikan pasaran, atau jualan rasional berasaskan bukti kepada pelanggan yang berpengetahuan tinggi." },
+  },
+  "IC": {
+    zh: { title: "I + C 组合", sub: "研究型 + 传统型 · 严谨的分析者",
+      open: "你是不是那种，做事情之前会先把资料收集齐全、想清楚，才动手，不喜欢临时抱佛脚？",
+      core: ["I 和 C 都高的人，通常做事有条不紊——你喜欢把复杂的东西整理成清楚的架构，细节也不会马虎。","你可能不太喜欢『大概就好』的态度，你对准确度有自己的坚持。"],
+      close: "这种人是团队里最让人放心的那一种——交给你的东西，大家都不用担心出错。",
+      advice: "I+C 组合适合负责数据分析、保单核算、合规文件这类需要高度准确性的工作，不适合要求他做即兴、高压的陌生开发。" },
+    en: { title: "I + C Combination", sub: "Investigative + Conventional \u00b7 The meticulous analyst",
+      open: "Do you gather all the information and think things through carefully before starting, rather than scrambling at the last minute?",
+      core: ["People high in both I and C tend to be highly organised \u2014 you like turning complex things into a clear structure, and you never skip on the details.", "You probably dislike a \u201cclose enough\u201d attitude; you hold yourself to a real standard of accuracy."],
+      close: "This type is the one the team trusts most \u2014 whatever you're given, nobody worries it'll come back with mistakes.",
+      advice: "I+C is well suited to data analysis, policy calculations, or compliance documentation \u2014 roles that demand high accuracy. Not suited to improvisational, high-pressure cold prospecting." },
+    ms: { title: "Gabungan I + C", sub: "Penyelidikan + Konvensional \u00b7 Penganalisis yang teliti",
+      open: "Adakah anda mengumpul semua maklumat dan berfikir dengan teliti sebelum memulakan sesuatu, bukan tergesa-gesa pada saat akhir?",
+      core: ["Orang yang tinggi dalam I dan C biasanya sangat teratur \u2014 anda suka mengubah perkara yang kompleks menjadi struktur yang jelas, dan tidak pernah mengabaikan butiran.", "Anda mungkin kurang suka sikap \u201cbagitau cukuplah\u201d; anda ada piawaian ketepatan sendiri."],
+      close: "Jenis ini paling dipercayai dalam pasukan \u2014 apa sahaja yang diberikan kepada anda, tiada siapa risau ia akan silap.",
+      advice: "Gabungan I+C sesuai untuk analisis data, pengiraan polisi, atau dokumentasi pematuhan \u2014 peranan yang memerlukan ketepatan tinggi. Tidak sesuai untuk prospek sejuk yang bersifat spontan dan bertekanan tinggi." },
+  },
+  "AS": {
+    zh: { title: "A + S 组合", sub: "艺术型 + 社交型 · 感性的连结者",
+      open: "你是不是那种，很容易感受到别人情绪的人？別人还没说，你大概就猜到对方在想什么了？",
+      core: ["A 和 S 都高的人，通常很擅长用『故事』和『情感』打动人——你不是靠数据说服人，你是靠让对方『感受到』你懂他。","而且我猜，你在人群里常常是那个『气氛担当』，你天生就会照顾到别人的感受。"],
+      close: "这种人的影响力很特别——你让人放下防备，不是靠道理，是靠真诚的连结感。",
+      advice: "A+S 组合是很好的『温度型』业务人才，适合负责客户关系经营、需要情感共鸣的场景（如保险讲座分享、见证故事），转介绍和口碑传播能力通常很强。" },
+    en: { title: "A + S Combination", sub: "Artistic + Social \u00b7 The emotionally attuned connector",
+      open: "Are you the type who easily picks up on other people's emotions \u2014 you can often tell what someone's thinking before they say it?",
+      core: ["People high in both A and S are usually great at moving people through story and emotion \u2014 you don't win people over with data, you do it by making them feel understood.", "And I'd guess you're often the one who sets the mood in a group; you naturally look out for how others are feeling."],
+      close: "This type's influence is distinctive \u2014 you get people to drop their guard not through logic, but through a genuine sense of connection.",
+      advice: "A+S makes a great \u201cwarm-touch\u201d sales profile \u2014 well suited to client relationship building and emotionally resonant settings (like insurance talks or sharing testimonials). Referrals and word-of-mouth tend to be a real strength." },
+    ms: { title: "Gabungan A + S", sub: "Artistik + Sosial \u00b7 Penghubung yang peka emosi",
+      open: "Adakah anda jenis yang mudah mengesan emosi orang lain \u2014 anda selalunya boleh agak apa yang difikirkan seseorang sebelum mereka bercakap?",
+      core: ["Orang yang tinggi dalam A dan S biasanya pandai menyentuh hati orang melalui cerita dan emosi \u2014 anda bukan memujuk melalui data, tetapi dengan membuatkan mereka rasa difahami.", "Dan saya rasa anda selalunya menjadi \u201cpenyeri suasana\u201d dalam kumpulan; anda semula jadi mengambil berat perasaan orang lain."],
+      close: "Pengaruh jenis ini istimewa \u2014 anda membuatkan orang berasa selesa bukan melalui hujah, tetapi melalui hubungan yang ikhlas.",
+      advice: "Gabungan A+S adalah profil jualan \u201cbersifat mesra\u201d yang baik \u2014 sesuai untuk membina hubungan pelanggan dan situasi yang memerlukan sentuhan emosi (seperti ceramah insurans atau berkongsi kisah kejayaan). Rujukan dan promosi dari mulut ke mulut selalunya menjadi kekuatan utama." },
+  },
+  "AE": {
+    zh: { title: "A + E 组合", sub: "艺术型 + 企业型 · 个人风格的领导者",
+      open: "你是不是那种，做事情喜欢按自己的方式来，不太喜欢被条条框框绑住？但同一时间，你其实是有野心的。",
+      core: ["A 和 E 都高的人，通常不喜欢走别人走过的老路，你如果要做一件事，会想找到属于自己的方法和风格。","你 S 不见得最高，但你不是不会跟人打交道，你只是不喜欢应酬式社交，你更喜欢用『真实的自己』去影响人。"],
+      close: "这种人很适合走『个人品牌』这条路——你不会靠疯狂陌生开发取胜，但一旦建立起自己的风格和口碑，客户会自己找上门。",
+      advice: "A+E 组合适合负责个人品牌内容、社群经营、短视频这类需要个性化表达的营销角色，带他时给方向、少给死板 SOP，让他自己找方法效果更好。" },
+    en: { title: "A + E Combination", sub: "Artistic + Enterprising \u00b7 The leader with a personal style",
+      open: "Do you like doing things your own way and dislike being boxed in by rules \u2014 while still being genuinely ambitious underneath?",
+      core: ["People high in both A and E usually don't want to follow a well-worn path \u2014 when you take something on, you look for a method and style that's your own.", "Your S score may not be your highest, but that doesn't mean you can't connect with people \u2014 you just dislike small-talk-style socialising; you'd rather influence people by being authentically yourself."],
+      close: "This type is well suited to building a personal brand \u2014 you won't win through relentless cold prospecting, but once your style and reputation are established, clients come to you.",
+      advice: "A+E is well suited to personal-brand content, community building, or short-video marketing roles that call for individual expression. Give this type direction rather than a rigid SOP, and let them find their own method \u2014 it works better." },
+    ms: { title: "Gabungan A + E", sub: "Artistik + Berdaya Usaha \u00b7 Pemimpin bergaya peribadi",
+      open: "Adakah anda suka membuat sesuatu dengan cara sendiri dan tidak suka diikat peraturan \u2014 tetapi sebenarnya anda bercita-cita tinggi di dalam?",
+      core: ["Orang yang tinggi dalam A dan E biasanya tidak mahu mengikut laluan yang sudah biasa \u2014 apabila anda mengambil sesuatu, anda mencari kaedah dan gaya yang tersendiri.", "Skor S anda mungkin bukan yang tertinggi, tetapi itu tidak bermakna anda tidak boleh berhubung dengan orang \u2014 anda cuma tidak suka pergaulan basa-basi; anda lebih suka mempengaruhi orang dengan menjadi diri sendiri yang sebenar."],
+      close: "Jenis ini sangat sesuai untuk membina jenama peribadi \u2014 anda tidak akan menang melalui prospek sejuk yang gigih, tetapi sebaik gaya dan reputasi anda terbina, pelanggan akan datang mencari anda.",
+      advice: "Gabungan A+E sesuai untuk kandungan jenama peribadi, membina komuniti, atau pemasaran video pendek yang memerlukan ekspresi individu. Berikan jenis ini arah tuju, bukan SOP yang tegar, dan biarkan mereka mencari kaedah sendiri \u2014 ia lebih berkesan." },
+  },
+  "AC": {
+    zh: { title: "A + C 组合", sub: "艺术型 + 传统型 · 矛盾又统一的完美主义者",
+      open: "你是不是那种，表面看起来很有想法、很有自己风格，但骨子里其实是个很有条理、做事很讲究细节的人？",
+      core: ["很多人以为有创意的人都很随性、很乱，但你刚好相反——你是那种即使天马行空，也会把东西收得很整齐、逻辑很清楚的类型。","你对『流程』和『美感』同时都有要求，这种人其实不常见，大部分人只会偏一边。"],
+      close: "这种人做出来的东西，大家都挑不出毛病——既有想法，又经得起检验。",
+      advice: "A+C 组合不是天生的猎人型业务，更适合负责内容、企划、培训教材、客户体验设计这类需要美感又要求精确的工作，团队现有的培训材料制作正好适合这类人才。" },
+    en: { title: "A + C Combination", sub: "Artistic + Conventional \u00b7 The paradoxical perfectionist",
+      open: "Are you the type who looks full of ideas and personal style on the surface, but underneath is actually very organised and detail-oriented?",
+      core: ["Many people assume creative types are messy and spontaneous \u2014 you're the opposite: even when your ideas run wild, you keep things neatly organised and logically clear.", "You hold both process and aesthetics to a high standard \u2014 that's genuinely rare; most people lean toward one or the other."],
+      close: "What this type produces holds up under scrutiny \u2014 full of ideas, yet built to last.",
+      advice: "A+C isn't a natural-born hunter in sales \u2014 better suited to content, planning, training material design, or client experience roles that need both aesthetics and precision. This type fits perfectly with producing the team's own training materials." },
+    ms: { title: "Gabungan A + C", sub: "Artistik + Konvensional \u00b7 Perfeksionis yang bercanggah tetapi seimbang",
+      open: "Adakah anda kelihatan penuh idea dan bergaya di permukaan, tetapi sebenarnya sangat teratur dan mementingkan butiran di dalam?",
+      core: ["Ramai menganggap orang kreatif itu bersepah dan spontan \u2014 anda sebaliknya: walaupun idea anda liar, anda tetap menyusun perkara dengan kemas dan jelas secara logik.", "Anda ada piawaian tinggi untuk proses dan estetika serentak \u2014 ini sebenarnya jarang; kebanyakan orang cenderung kepada satu sahaja."],
+      close: "Apa yang dihasilkan oleh jenis ini tahan diteliti \u2014 penuh idea, namun kukuh dan tahan lama.",
+      advice: "A+C bukan jenis \u201cpemburu\u201d semula jadi dalam jualan \u2014 lebih sesuai untuk kandungan, perancangan, reka bentuk bahan latihan, atau reka bentuk pengalaman pelanggan yang memerlukan estetika dan ketepatan. Jenis ini amat sesuai untuk menghasilkan bahan latihan pasukan sendiri." },
+  },
+  "SE": {
+    zh: { title: "S + E 组合", sub: "社交型 + 企业型 · 寿险业最理想组合",
+      open: "你这个人表面看起来很随和好相处，但其实心里对很多事情都有自己的主见，只是不轻易讲出来，对不对？",
+      core: ["S、E 都高的人通常有个矛盾点：一方面很在乎别人感受，会为朋友两肋插刀；但另一方面，你其实骨子里不甘心只是当个『配角』，你是那种如果有机会，会想站出来带领大家的人。","我猜你身边的朋友有事都爱找你商量，因为你既善于倾听，又给得出主意——这两个能力同时具备的人，说真的不多。"],
+      close: "这种组合很稀缺——市面上很多人是『会做人但没主见』，或者『有主见但不会做人』，你是两个都占了，放在需要影响力又需要人脉的行业里，会发光的。",
+      advice: "S+E 是 CFG 框架里最理想的业务/领导型组合，适合直接放在陌生开发、团队带领的位置，是团队重点培养对象。" },
+    en: { title: "S + E Combination", sub: "Social + Enterprising \u00b7 The ideal profile for life insurance",
+      open: "You come across as easy-going and approachable, but deep down you actually have strong opinions on most things \u2014 you just don't voice them easily, right?",
+      core: ["People high in both S and E often have a contradiction: on one hand you genuinely care about others' feelings and would go to bat for a friend; on the other, deep down you're not content playing a supporting role \u2014 given the chance, you want to step up and lead.", "I'd guess friends often come to you for advice, because you're both a good listener and someone who can actually give useful advice \u2014 having both at once is genuinely rare."],
+      close: "This combination is scarce \u2014 a lot of people are either \u201cgood with people but lack conviction\u201d or \u201chave conviction but aren't good with people.\u201d You have both, and in an industry that needs influence and a network, that's going to shine.",
+      advice: "S+E is the ideal business/leadership combination in the CFG framework \u2014 well suited to being placed directly into cold prospecting and team leadership roles. A priority development candidate for the team." },
+    ms: { title: "Gabungan S + E", sub: "Sosial + Berdaya Usaha \u00b7 Profil paling ideal untuk insurans hayat",
+      open: "Anda kelihatan mudah mesra dan mudah didekati, tetapi sebenarnya anda ada pendirian kukuh tentang kebanyakan perkara \u2014 cuma anda tidak mudah meluahkannya, betul?",
+      core: ["Orang yang tinggi dalam S dan E selalunya ada percanggahan: di satu pihak anda benar-benar mengambil berat perasaan orang lain dan sanggup berkorban untuk kawan; tetapi di dalam hati, anda tidak berpuas hati sekadar menjadi \u201cwatak sampingan\u201d \u2014 bila ada peluang, anda mahu tampil memimpin.", "Saya rasa kawan-kawan sering datang berbincang dengan anda, kerana anda pendengar yang baik sekaligus mampu memberi nasihat berguna \u2014 memiliki kedua-duanya sekali adalah sesuatu yang jarang."],
+      close: "Gabungan ini amat jarang \u2014 ramai orang sama ada \u201cpandai berurusan dengan orang tetapi tiada pendirian\u201d atau \u201cada pendirian tetapi tidak pandai berurusan dengan orang.\u201d Anda ada kedua-duanya, dan dalam industri yang memerlukan pengaruh serta rangkaian, ini akan bersinar.",
+      advice: "S+E adalah gabungan perniagaan/kepemimpinan paling ideal dalam rangka kerja CFG \u2014 sesuai diletakkan terus dalam prospek sejuk dan peranan memimpin pasukan. Calon keutamaan untuk pembangunan pasukan." },
+  },
+  "SC": {
+    zh: { title: "S + C 组合", sub: "社交型 + 传统型 · 温暖又靠谱的服务者",
+      open: "你是不是那种，人很好相处，但做事情又特别有分寸、不会乱来的人？",
+      core: ["S 和 C 都高的人，通常是团队里最让人放心的那种——你愿意花时间照顾别人的感受，但同时你做事很有条理，不会因为顾及人情就乱了章法。","你可能不太喜欢冲突或临时变卦的安排，你更喜欢在稳定、有规则的环境里，把关系维护得细水长流。"],
+      close: "这种人经营出来的客户关系特别扎实——不是靠一时的热情，是靠日复一日的靠谱和用心。",
+      advice: "S+C 组合适合负责客户维护、售后服务、保单周年检视这类需要耐心又要求细致的工作，转介绍率通常很高，但陌生开发的冲劲可能不是他最强的一面，不用勉强。" },
+    en: { title: "S + C Combination", sub: "Social + Conventional \u00b7 The warm, dependable caretaker",
+      open: "Are you the type who's genuinely easy to get along with, yet still handles things with real discipline and never acts recklessly?",
+      core: ["People high in both S and C are usually the most reassuring presence on a team \u2014 you're willing to look after others' feelings, but you still stay organised and don't let sentiment throw your process off.", "You probably dislike conflict or last-minute changes; you prefer nurturing relationships slowly and steadily in a stable, rule-based environment."],
+      close: "The client relationships this type builds are especially solid \u2014 not from a burst of enthusiasm, but from day-after-day reliability and genuine care.",
+      advice: "S+C is well suited to client retention, after-sales service, or policy anniversary reviews \u2014 work that needs patience and attention to detail. Referral rates tend to be high, though cold-prospecting drive may not be their strongest side, and that's fine." },
+    ms: { title: "Gabungan S + C", sub: "Sosial + Konvensional \u00b7 Penjaga yang mesra dan boleh diharap",
+      open: "Adakah anda jenis yang benar-benar mudah didekati, tetapi masih menguruskan perkara dengan disiplin dan tidak pernah bertindak melulu?",
+      core: ["Orang yang tinggi dalam S dan C biasanya kehadiran yang paling menenangkan dalam pasukan \u2014 anda sanggup meluangkan masa mengambil berat perasaan orang lain, tetapi anda tetap teratur dan tidak membiarkan emosi mengganggu proses kerja.", "Anda mungkin kurang suka konflik atau perubahan saat akhir; anda lebih suka memupuk hubungan secara perlahan dan stabil dalam persekitaran yang teratur."],
+      close: "Hubungan pelanggan yang dibina oleh jenis ini amat kukuh \u2014 bukan daripada semangat sekejap, tetapi daripada kebolehpercayaan dan ketulusan hari demi hari.",
+      advice: "Gabungan S+C sesuai untuk pengekalan pelanggan, khidmat selepas jualan, atau semakan ulang tahun polisi \u2014 kerja yang memerlukan kesabaran dan perhatian kepada butiran. Kadar rujukan selalunya tinggi, walaupun daya tarik prospek sejuk mungkin bukan kekuatan utama mereka, dan itu tidak mengapa." },
+  },
+  "EC": {
+    zh: { title: "E + C 组合", sub: "企业型 + 传统型 · 有野心又守规矩的管理者",
+      open: "你是不是那种，很有目标感、也很想往上爬，但同一时间又是个很守规矩、不会乱来的人？",
+      core: ["E 和 C 都高的人，通常野心和自律是同时具备的——你不是那种靠一时冲动做事的人，你会先把规则和流程搞清楚，再在规则之内，把事情做到最好、争取最大的成果。","你可能对『没有制度』的团队会觉得没有安全感，你更相信有清楚流程和目标的地方，才能真正做出成绩。"],
+      close: "这种人是团队制度和纪律的最佳建立者——你既有往前冲的动力，又有把关的能力。",
+      advice: "E+C 组合很适合放在团队管理、活动量制度建立、合规把关这类需要『野心+纪律』的角色，是很好的储备 Unit Manager 人选。" },
+    en: { title: "E + C Combination", sub: "Enterprising + Conventional \u00b7 The disciplined, ambitious manager",
+      open: "Are you strongly goal-driven and eager to move up, yet still very much a rule-follower who never acts out of line?",
+      core: ["People high in both E and C usually combine ambition with self-discipline \u2014 you're not someone who acts on impulse; you first get clear on the rules and process, then push for the best possible result within them.", "You might feel uneasy on a team with no structure; you believe real results only come from a place with clear process and clear goals."],
+      close: "This type is the best builder of team discipline and systems \u2014 you have both the drive to push forward and the discipline to keep things in check.",
+      advice: "E+C fits well in team management, activity-quota system building, or compliance oversight roles that need \u201cambition + discipline.\u201d A strong candidate to groom as a future Unit Manager." },
+    ms: { title: "Gabungan E + C", sub: "Berdaya Usaha + Konvensional \u00b7 Pengurus yang berdisiplin dan bercita-cita tinggi",
+      open: "Adakah anda sangat didorong matlamat dan bersemangat untuk maju, tetapi masih seorang yang patuh peraturan dan tidak pernah bertindak melulu?",
+      core: ["Orang yang tinggi dalam E dan C biasanya menggabungkan cita-cita tinggi dengan disiplin diri \u2014 anda bukan jenis yang bertindak ikut perasaan; anda memahami peraturan dan proses dahulu, kemudian berusaha mencapai hasil terbaik dalam had tersebut.", "Anda mungkin rasa tidak selesa dalam pasukan tanpa struktur; anda percaya hasil sebenar hanya datang daripada tempat yang mempunyai proses dan matlamat yang jelas."],
+      close: "Jenis ini adalah pembina disiplin dan sistem pasukan yang terbaik \u2014 anda ada dorongan untuk maju ke hadapan sekaligus keupayaan untuk mengawal.",
+      advice: "Gabungan E+C sesuai untuk pengurusan pasukan, pembinaan sistem kuota aktiviti, atau pengawasan pematuhan \u2014 peranan yang memerlukan \u201ccita-cita + disiplin.\u201d Calon yang kukuh untuk dilatih sebagai bakal Unit Manager." },
+  },
+};
+
+function getPairScript(letter1, letter2, lang) {
+  const idx1 = ORDER.indexOf(letter1), idx2 = ORDER.indexOf(letter2);
+  const key = idx1 < idx2 ? letter1 + letter2 : letter2 + letter1;
+  const entry = PAIR_SCRIPTS_ML[key];
+  if (!entry) return null;
+  return entry[lang || "zh"];
+}
+
+// ---------------- PDF report (via browser print) ----------------
+// ---------------- Report i18n (ZH / EN / MS) ----------------
+
+const REPORT_I18N = {
+  zh: {
+    reportTitle: "CFG 职业选择测验报告", reportSubtitle: "Career Finding Guide — 测验报告",
+    dateLabel: "报告日期", name: "姓名", dob: "出生日期", phone: "电话号码", occupation: "职业",
+    scoresTitle: "六维度总分（R·I·A·S·E·C）", dimHeader: "维度", scoreHeader: "总分", bandHeader: "等级",
+    top3Title: "最高分 3 组", rankPrefix: "第", rankSuffix: "名", scoreLabel: "总分",
+    interpretationTitle: "性格解读评语", adviceLabel: "给主管的判断提示：",
+    footer: "参考：寿险业最佳组合为高 S（社交型）+ 高 E（企业型）。总分对照：20-24 尚可 · 25-29 良好 · 30-35 优秀 · 36-40 罕见。分数仅供参考，请结合面谈与实际态度综合判断。",
+  },
+  en: {
+    reportTitle: "CFG Career Assessment Report", reportSubtitle: "Career Finding Guide — Assessment Report",
+    dateLabel: "Report Date", name: "Name", dob: "D.O.B", phone: "Phone", occupation: "Occupation",
+    scoresTitle: "Six-Dimension Scores (R\u00b7I\u00b7A\u00b7S\u00b7E\u00b7C)", dimHeader: "Dimension", scoreHeader: "Score", bandHeader: "Band",
+    top3Title: "Top 3 Highest Scoring Types", rankPrefix: "Rank", rankSuffix: "", scoreLabel: "Score",
+    interpretationTitle: "Interpretation Commentary", adviceLabel: "Manager Note:",
+    footer: "Reference: the ideal combination for life insurance is high S (Social) + high E (Enterprising). Score bands: 20-24 Acceptable \u00b7 25-29 Good \u00b7 30-35 Very Good \u00b7 36-40 Superior. Scores are for reference only \u2014 please combine with an interview and the person's actual attitude for a full judgement.",
+  },
+  ms: {
+    reportTitle: "Laporan Penilaian Kerjaya CFG", reportSubtitle: "Career Finding Guide \u2014 Laporan Penilaian",
+    dateLabel: "Tarikh Laporan", name: "Nama", dob: "Tarikh Lahir", phone: "No. Telefon", occupation: "Pekerjaan",
+    scoresTitle: "Skor Enam Dimensi (R\u00b7I\u00b7A\u00b7S\u00b7E\u00b7C)", dimHeader: "Dimensi", scoreHeader: "Skor", bandHeader: "Tahap",
+    top3Title: "3 Jenis Skor Tertinggi", rankPrefix: "Kedudukan", rankSuffix: "", scoreLabel: "Skor",
+    interpretationTitle: "Ulasan Tafsiran Personaliti", adviceLabel: "Nota Penyelia:",
+    footer: "Rujukan: gabungan paling ideal untuk insurans hayat ialah S (Sosial) tinggi + E (Berdaya Usaha) tinggi. Tahap skor: 20-24 Boleh Diterima \u00b7 25-29 Baik \u00b7 30-35 Sangat Baik \u00b7 36-40 Superior. Skor hanya untuk rujukan \u2014 sila gabungkan dengan temu bual dan sikap sebenar untuk penilaian menyeluruh.",
+  },
+};
+
+function dimensionName(letter, lang) {
+  if (lang === "ms") return LETTERS_MS[letter];
+  return LETTERS[letter][lang === "en" ? "en" : "zh"];
+}
+
+function scoreBandLabel(score, lang) {
+  const bands = {
+    zh: [[36, "Superior 罕见"], [30, "Very Good 优秀"], [25, "Good 良好"], [20, "Acceptable 尚可"], [0, "Developing 待发展"]],
+    en: [[36, "Superior"], [30, "Very Good"], [25, "Good"], [20, "Acceptable"], [0, "Developing"]],
+    ms: [[36, "Superior"], [30, "Sangat Baik"], [25, "Baik"], [20, "Boleh Diterima"], [0, "Sedang Berkembang"]],
+  };
+  const list = bands[lang] || bands.zh;
+  for (const [min, label] of list) { if (score >= min) return label; }
+  return list[list.length - 1][1];
+}
+
+function buildReportHTML(client, totals, ranked, lang) {
+  lang = lang || "zh";
+  const t = REPORT_I18N[lang];
+  const dateStr = new Date().toLocaleDateString(lang === "zh" ? "zh-CN" : lang === "ms" ? "ms-MY" : "en-GB", { year: "numeric", month: "2-digit", day: "2-digit" });
+
+  let h = '<div class="report-header">';
+  h += '<div class="report-title">' + t.reportTitle + '</div>';
+  h += '<div class="report-subtitle">' + t.reportSubtitle + '</div>';
+  h += '<div class="report-date">' + t.dateLabel + ': ' + dateStr + '</div>';
+  h += '</div>';
+
+  h += '<div class="report-client">';
+  h += '<div class="report-client-row"><span class="rc-label">' + t.name + '</span><span class="rc-value">' + esc(client.name || "-") + '</span></div>';
+  h += '<div class="report-client-row"><span class="rc-label">' + t.dob + '</span><span class="rc-value">' + esc(client.dob || "-") + '</span></div>';
+  h += '<div class="report-client-row"><span class="rc-label">' + t.phone + '</span><span class="rc-value">' + esc(client.phone || "-") + '</span></div>';
+  h += '<div class="report-client-row"><span class="rc-label">' + t.occupation + '</span><span class="rc-value">' + esc(client.occupation || "-") + '</span></div>';
+  h += '</div>';
+
+  h += '<div class="report-section-title">' + t.scoresTitle + '</div>';
+  h += '<table class="report-table"><tr><th>' + t.dimHeader + '</th><th>' + t.scoreHeader + '</th><th>' + t.bandHeader + '</th></tr>';
+  ORDER.forEach((letter) => {
+    const score = totals[letter];
+    h += '<tr><td>' + letter + ' \u2014 ' + dimensionName(letter, lang) + '</td><td>' + score + '</td><td>' + scoreBandLabel(score, lang) + '</td></tr>';
+  });
+  h += '</table>';
+
+  h += '<div class="report-section-title">' + t.top3Title + '</div>';
+  h += '<div class="report-top3">';
+  ranked.slice(0, 3).forEach((r, i) => {
+    h += '<div class="report-top3-item"><strong>' + t.rankPrefix + ' ' + (i + 1) + t.rankSuffix + '\uff1a' + r.letter + ' \u2014 ' + dimensionName(r.letter, lang) + '</strong> \u2014 ' + t.scoreLabel + ' ' + r.score + '</div>';
+  });
+  h += '</div>';
+
+  const hasScore = ranked.length && ranked[0].score > 0;
+  if (hasScore) {
+    const script = getPairScript(ranked[0].letter, ranked[1].letter, lang);
+    if (script) {
+      h += '<div class="report-section-title">' + t.interpretationTitle + '</div>';
+      h += '<div class="report-commentary">';
+      h += '<div class="rc-pair-title">' + script.title + ' \u2014 ' + script.sub + '</div>';
+      h += '<p>' + script.open + '</p>';
+      script.core.forEach((c) => { h += '<p>' + c + '</p>'; });
+      h += '<p>' + script.close + '</p>';
+      h += '<p class="rc-advice"><strong>' + t.adviceLabel + '</strong>' + script.advice + '</p>';
+      h += '</div>';
+    }
+  }
+
+  h += '<div class="report-footer">' + t.footer + '<span class="report-cbl-credit">Made by CBL</span></div>';
+  return h;
+}
+
+// ---------------- PDF export (A4, built in the page, saved through the viewer) ----------------
+let pdfBlob = null, pdfName = "CFG_Report.pdf";
+
+function withTimeout(promise, ms, label) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(label + " timeout")), ms);
+    promise.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+function showPdfModal(kind, extra) {
+  const ov = document.getElementById("pdf-modal");
+  const box = document.getElementById("pdf-modal-box");
+  let h = "";
+  if (kind === "busy") {
+    h = '<div class="pdf-spinner"></div><div class="pdf-modal-text">正在生成 PDF…<br><span style="font-weight:400;font-size:12px;">Generating PDF · Menjana PDF</span></div>';
+  } else if (kind === "ready") {
+    h = '<div class="pdf-modal-icon">✓</div><div class="pdf-modal-text">PDF 已准备好<br><span style="font-weight:400;font-size:12px;">PDF ready · PDF sedia</span></div>' +
+      '<button class="pdf-modal-btn" onclick="savePdfNow()">保存 PDF · Save PDF</button>' +
+      '<div class="pdf-modal-hint" id="pdf-hint">点击后在弹出的提示中确认保存。<br>Tap, then confirm the save prompt.</div>' +
+      '<button class="pdf-modal-close" onclick="closePdfModal()">关闭 Close</button>';
+  } else {
+    h = '<div class="pdf-modal-icon err">!</div><div class="pdf-modal-text">' + esc(extra || "生成失败 Failed") + '</div>' +
+      '<button class="pdf-modal-close" onclick="closePdfModal()">关闭 Close</button>';
+  }
+  box.innerHTML = h;
+  ov.classList.add("open");
+}
+function closePdfModal() {
+  document.getElementById("pdf-modal").classList.remove("open");
+  document.getElementById("pdf-stage").innerHTML = "";
+}
+
+async function buildPdfBlob(client, totals, ranked, langs) {
+  if (!window.html2canvas || !window.jspdf) throw new Error("libs");
+  const stage = document.getElementById("pdf-stage");
+  const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+  const PW = 210, PH = 297;
+  for (let i = 0; i < langs.length; i++) {
+    stage.innerHTML = '<div class="report-sheet">' + buildReportHTML(client, totals, ranked, langs[i]) + '</div>';
+    await new Promise((r) => setTimeout(r, 60));
+    const canvas = await withTimeout(window.html2canvas(stage.firstChild, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false }), 25000, "render");
+    const img = canvas.toDataURL("image/jpeg", 0.93);
+    let w = PW, h = canvas.height / canvas.width * PW;
+    if (h > PH) { h = PH; w = canvas.width / canvas.height * PH; }
+    if (i > 0) doc.addPage();
+    doc.addImage(img, "JPEG", (PW - w) / 2, 0, w, h);
+  }
+  stage.innerHTML = "";
+  return doc.output("blob");
+}
+
+async function startPdfExport(client, totals, ranked, langs) {
+  langs = langs && langs.length ? langs : ["zh"];
+  showPdfModal("busy");
+  try {
+    pdfBlob = await buildPdfBlob(client, totals, ranked, langs);
+    const nm = (client.name || "Client").replace(/[\\/:*?"<>|\s]+/g, "_");
+    pdfName = "CFG_" + nm + "_" + new Date().toISOString().slice(0, 10) + ".pdf";
+    showPdfModal("ready");
+  } catch (e) {
+    showPdfModal("err", e && e.message === "libs" ? "PDF 组件未能加载，请检查网络后重试 · Could not load PDF tools, check your connection" : "生成失败，请重试 · Could not generate, please retry");
+  }
+}
+
+async function savePdfNow() {
+  const hint = document.getElementById("pdf-hint");
+  if (!pdfBlob) return;
+  if (!DL) { if (hint) hint.textContent = "此环境无法保存文件，请用手机或电脑的浏览器打开此链接。Cannot save files in this view; open the link in a browser."; return; }
+  try {
+    await DL.save({ filename: pdfName, data: pdfBlob });
+    closePdfModal();
+    showSaveStatus("✓ PDF 已保存 Saved", "saved");
+  } catch (e) {
+    const c = e && e.code;
+    if (c === "declined") { if (hint) hint.textContent = "已取消，可再点一次保存。Cancelled, tap Save to try again."; return; }
+    if (c === "host_unavailable") { if (hint) hint.textContent = "此 App 无法保存文件，请用手机或电脑的浏览器打开此链接。Open this link in a browser to save."; return; }
+    if (hint) hint.textContent = "保存失败，请再试一次。Save failed, please try again.";
+  }
+}
+
+function getSelectedPdfLangs() {
+  const sel = document.getElementById("pdf-lang-select");
+  const val = sel ? sel.value : "all";
+  if (val === "all") return ["zh", "en", "ms"];
+  return [val];
+}
+
+function exportCurrentAsPDF() {
+  const totals = computeTotals();
+  const ranked = ORDER.map((l) => ({ letter: l, score: totals[l] })).sort((a, b) => b.score - a.score);
+  startPdfExport(state.client, totals, ranked, getSelectedPdfLangs());
+}
+
+function exportRecordAsPDF(id) {
+  const records = loadRecords();
+  const rec = records.find((r) => r.id === id);
+  if (!rec) return;
+  const ranked = rec.top3 && rec.top3.length ? rec.top3.concat(ORDER.filter((l) => !rec.top3.find((t) => t.letter === l)).map((l) => ({ letter: l, score: rec.totals[l] }))) : ORDER.map((l) => ({ letter: l, score: rec.totals[l] })).sort((a, b) => b.score - a.score);
+  startPdfExport(
+    { name: rec.name, dob: rec.dob, phone: rec.phone, occupation: rec.occupation },
+    rec.totals,
+    ranked,
+    getSelectedPdfLangs()
+  );
+}
+
+function renderResults() {
+  const totals = computeTotals();
+  const ranked = ORDER.map((l) => ({ letter: l, score: totals[l] })).sort((a, b) => b.score - a.score);
+
+  let html = '<div class="results-panel">';
+  html += '<div class="results-header-row"><div><div class="results-title">总分结果 Results</div><div class="results-sub">R · I · A · S · E · C 六维度总分（A+B+C+D 四部分加总）</div></div><div class="pdf-export-group"><select id="pdf-lang-select" class="pdf-lang-select"><option value="all">三语 All 3 Languages</option><option value="zh">中文 Chinese</option><option value="en">English</option><option value="ms">Bahasa Melayu</option></select><button class="pdf-btn" onclick="exportCurrentAsPDF()">导出 PDF Export PDF</button></div></div>';
+  html += '<div class="full-bars">';
+  ORDER.forEach((letter) => {
+    const info = LETTERS[letter];
+
+    const score = totals[letter];
+    const pct = Math.min(100, (score / 40) * 100);
+    html += '<div class="full-bar-row">';
+    html += '<div class="full-bar-label">' + letter + ' ' + info.zh + '<span class="en">' + info.en + '</span></div>';
+    html += '<div class="full-bar-track"><div class="full-bar-fill" style="width:' + pct + '%"></div></div>';
+    html += '<div class="full-bar-score">' + score + '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  html += '<div class="section-title" style="font-size:16px;">🏆 最高分 3 组 <span style="font-weight:400;color:var(--muted);font-size:13px;">Top 3 Highest Scoring Types</span></div>';
+  html += '<div class="top3-panel">';
+  ranked.slice(0, 3).forEach((r, i) => {
+    const info = LETTERS[r.letter];
+    const band = scoreBand(r.score);
+    html += '<div class="top3-card">';
+    html += '<div class="rank">第 ' + (i + 1) + ' 名 · Rank ' + (i + 1) + '</div>';
+    html += '<div class="letter">' + r.letter + '</div>';
+    html += '<div class="name">' + info.zh + '</div>';
+    html += '<div class="name-en">' + info.en + '</div>';
+    html += '<div class="score">总分 Score: ' + r.score + '</div>';
+    html += '<div class="band">' + band.zh + '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  html += '<div class="note-box">💡 参考：寿险业最佳组合为高 S（社交型）+ 高 E（企业型）。总分对照：20-24 Acceptable · 25-29 Good · 30-35 Very Good · 36-40 Superior。分数仅供参考，请结合面谈与实际态度综合判断。</div>';
+
+  // Commentary based on top 2 dimensions
+  const hasAnyScore = ranked[0].score > 0;
+  if (hasAnyScore) {
+    const script = getPairScript(ranked[0].letter, ranked[1].letter);
+    if (script) {
+      html += '<div class="commentary-panel">';
+      html += '<div class="commentary-head">';
+      html += '<div class="commentary-eyebrow">性格解读评语 · Interpretation Commentary</div>';
+      html += '<div class="commentary-title">' + script.title + '</div>';
+      html += '<div class="commentary-sub">' + script.sub + '</div>';
+      html += '</div>';
+
+      html += '<div class="commentary-block"><div class="commentary-label">开场破冰 Opener</div><div class="commentary-quote">' + script.open + '</div></div>';
+
+      html += '<div class="commentary-block"><div class="commentary-label">核心解读 Core Reading</div>';
+      script.core.forEach((c) => {
+        html += '<div class="commentary-quote">' + c + '</div>';
+      });
+      html += '</div>';
+
+      html += '<div class="commentary-block"><div class="commentary-label">收网延伸 Closing</div><div class="commentary-quote">' + script.close + '</div></div>';
+
+      html += '<div class="commentary-advice"><strong>给主管的判断提示 Manager Note：</strong>' + script.advice + '</div>';
+      html += '</div>';
+    }
+  } else {
+    html += '<div class="note-box">📝 请先完成 A/B/C/D 四部分的勾选与打分，评语会在有分数后自动生成。<br>Please complete sections A–D first; commentary will generate automatically once scores are available.</div>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function computeTotals() {
+  const totals = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+  ["A", "B", "C"].forEach((sec) => {
+    Object.keys(state[sec]).forEach((key) => {
+      if (state[sec][key]) {
+        const letter = key.split("-")[0];
+        totals[letter] += 1;
+      }
+    });
+  });
+  SECTION_D.forEach((cat, idx) => {
+    totals[cat.letter] += state.D[idx] || 0;
+  });
+  return totals;
+}
+
+function onCheck(el) {
+  const section = el.dataset.section;
+  const letter = el.dataset.letter;
+  const idParts = el.id.split("-"); // sectionKey-letter-idx
+  const key = letter + "-" + idParts[2];
+  state[section][key] = el.checked;
+  updateSidebar();
+  autoSaveCurrent();
+}
+
+function onDClick(btn) {
+  const idx = parseInt(btn.dataset.idx, 10);
+  const val = parseInt(btn.dataset.val, 10);
+  state.D[idx] = val;
+  const scale = document.getElementById("d-scale-" + idx);
+  Array.from(scale.children).forEach((b) => {
+    b.classList.toggle("selected", parseInt(b.dataset.val, 10) === val);
+  });
+  updateSidebar();
+  if (currentTab === "results") renderTab("results");
+  autoSaveCurrent();
+}
+
+function updateSidebar() {
+  // Live score sidebar removed — scores are shown on the Results tab.
+  // Keep this hook so existing onCheck/onDClick calls still refresh Results live if it's open.
+  if (currentTab === "results") renderTab("results");
+}
+
+function resetAll() {
+  state.A = {}; state.B = {}; state.C = {};
+  state.D = SECTION_D.map(() => 0);
+  state.client = { id: null, name: "", dob: "", phone: "", occupation: "" };
+  renderClientBar();
+  renderTab(currentTab);
+  updateSidebar();
+  showSaveStatus("", "");
+}
+
+// ---------------- Tabs ----------------
+const TABS = [
+  { key: "A", zh: "A. 活动", en: "Activities" },
+  { key: "B", zh: "B. 能力", en: "Competencies" },
+  { key: "C", zh: "C. 职业", en: "Occupation" },
+  { key: "D", zh: "D. 自估", en: "Self-Estimates" },
+  { key: "results", zh: "📊 结果", en: "Results" },
+  { key: "records", zh: "📁 记录", en: "Records" },
+];
+let currentTab = "A";
+
+function renderTabs() {
+  let html = "";
+  TABS.forEach((t) => {
+    html += '<button class="tab-btn' + (t.key === currentTab ? " active" : "") + '" onclick="switchTab(&quot;' + t.key + '&quot;)">' + t.zh + ' <span style="font-weight:400;opacity:.7;">' + t.en + '</span></button>';
+  });
+  document.getElementById("tabs").innerHTML = html;
+}
+
+function switchTab(key) {
+  currentTab = key;
+  renderTabs();
+  renderTab(key);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderTab(key) {
+  const content = document.getElementById("content");
+  if (key === "A") {
+    content.innerHTML = renderSection(SECTION_A, "A", "A. 活动", "Activities", "圈选你喜欢做的活动（凭第一直觉勾选，只需勾选「是/喜欢」的项目）");
+  } else if (key === "B") {
+    content.innerHTML = renderSection(SECTION_B, "B", "B. 能力", "Competencies", "圈选你已经能做好、有能力做的事情");
+  } else if (key === "C") {
+    content.innerHTML = renderSection(SECTION_C, "C", "C. 职业", "Occupation", "圈选让你感兴趣、有吸引力的职业（不用考虑是否具备相关资格）");
+  } else if (key === "D") {
+    content.innerHTML = renderD();
+    // restore D selections visually
+    SECTION_D.forEach((cat, idx) => {
+      const val = state.D[idx];
+      if (val) {
+        const scale = document.getElementById("d-scale-" + idx);
+        if (scale) {
+          Array.from(scale.children).forEach((b) => {
+            b.classList.toggle("selected", parseInt(b.dataset.val, 10) === val);
+          });
+        }
+      }
+    });
+  } else if (key === "results") {
+    content.innerHTML = renderResults();
+  } else if (key === "records") {
+    content.innerHTML = renderRecordsTab();
+  }
+  // restore checkbox states visually for A/B/C
+  if (["A", "B", "C"].includes(key)) {
+    Object.keys(state[key]).forEach((k) => {
+      if (state[key][k]) {
+        const parts = k.split("-"); // letter-idx
+        const id = key + "-" + parts[0] + "-" + parts[1];
+        const el = document.getElementById(id);
+        if (el) el.checked = true;
+      }
+    });
+  }
+}
+
+function renderRecordsTab() {
+  const records = loadRecords();
+  let html = '<div class="section-title">📁 存档记录 <span style="font-weight:400;color:var(--muted);font-size:14px;">Saved Records</span></div>';
+  html += '<div class="section-sub">此浏览器里已存档的客户测验记录（自动存档，只保存在当前设备的当前浏览器，请定期「导出全部」备份）</div>';
+
+  if (!storageAvailable) {
+    html += '<div class="note-box">⚠ 此浏览器不支持本地存档（可能是隐私浏览模式）。建议做完测验后导出 PDF 或使用「导出全部」备份。<br>This device/browser does not support local storage. Please use Export after each test to keep a backup.</div>';
+  }
+
+  html += '<div class="records-toolbar">';
+  html += '<input type="text" id="records-search" placeholder="搜索姓名 Search name..." oninput="filterRecords(this.value)">';
+  html += '<select id="pdf-lang-select" class="pdf-lang-select" title="PDF 导出语言 PDF export language"><option value="all">三语 All 3</option><option value="zh">中文</option><option value="en">English</option><option value="ms">Bahasa Melayu</option></select>';
+  html += '<button class="primary" onclick="exportAllRecords()">⬇ 导出全部 Export All</button>';
+  html += '<button onclick="document.getElementById(&quot;import-file&quot;).click()">⬆ 导入 Import</button>';
+  html += '<input type="file" id="import-file" accept="application/json" onchange="importRecordsFile(this)">';
+  html += '</div>';
+
+  html += '<div id="records-list">' + renderRecordsList(records) + '</div>';
+  return html;
+}
+
+function renderRecordsList(records) {
+  if (!records.length) {
+    return '<div class="records-empty">还没有存档记录 — 填写姓名后测验会自动存档<br>No records yet — fill in a name and the test will auto-save</div>';
+  }
+  let html = "";
+  records.forEach((r) => {
+    const top1 = r.top3 && r.top3[0] ? r.top3[0] : null;
+    const dateStr = new Date(r.savedAt).toLocaleString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    html += '<div class="record-row" data-name="' + esc((r.name || "").toLowerCase()) + '">';
+    html += '<div class="record-badge">' + (top1 ? top1.letter : "?") + '</div>';
+    html += '<div class="record-info">';
+    html += '<div class="record-name">' + esc(r.name || "(未命名 Unnamed)") + '</div>';
+    html += '<div class="record-meta">' + (r.dob ? "生日 " + esc(r.dob) + " · " : "") + (r.phone ? esc(r.phone) + " · " : "") + (r.occupation ? esc(r.occupation) + " · " : "") + dateStr + '</div>';
+    html += '</div>';
+    html += '<div class="record-actions">';
+    html += '<button onclick="loadRecordIntoSession(&quot;' + r.id + '&quot;)">查看 View</button>';
+    html += '<button onclick="exportRecordAsPDF(&quot;' + r.id + '&quot;)">PDF</button>';
+    html += '<button class="danger" onclick="deleteRecord(&quot;' + r.id + '&quot;)">' + (pendingDeleteId === r.id ? "确认删除? Confirm" : "删除 Delete") + '</button>';
+    html += '</div>';
+    html += '</div>';
+  });
+  return html;
+}
+
+function filterRecords(query) {
+  const q = query.trim().toLowerCase();
+  const records = loadRecords().filter((r) => !q || (r.name || "").toLowerCase().includes(q));
+  document.getElementById("records-list").innerHTML = renderRecordsList(records);
+}
+
+renderClientBar();
+renderTabs();
+renderTab(currentTab);
+updateSidebar();
+</script>
+
+
+</body>
+</html>
