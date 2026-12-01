@@ -1,0 +1,32 @@
+{
+ "dailyTitle": "Daily Activity",
+ "dailyLead": "Take one minute each day to log today's activity.",
+ "closedAnp": "ANP closed",
+ "weekOf": "Week of {d}",
+ "title": "Weekly and Monthly Reports",
+ "lead": "Your activity and production are filled in automatically and compared with your own goals.",
+ "weekly": "Weekly Report",
+ "week": "Choose week",
+ "w": {
+  "wins": "This week's results",
+  "issues": "Difficulties faced",
+  "next": "Focus for next week",
+  "help": "Help needed"
+ },
+ "submittedOn": "Submitted on {d}. You can edit and submit again.",
+ "submitWeekly": "Submit Weekly Report",
+ "monthly": "Monthly Report",
+ "month": "Month",
+ "actualSource": "Actual production follows the figures imported from DCMS.",
+ "m": {
+  "reflect": "Personal reflections",
+  "plan": "Action plan for next month"
+ },
+ "submitMonthly": "Submit Monthly Report",
+ "submittedMsg": "Report submitted.",
+ "done": "Submitted",
+ "missing": "Missing",
+ "thisWeek": "This week's activity",
+ "recent": "Recent weekly reports",
+ "none": "No reports yet."
+}

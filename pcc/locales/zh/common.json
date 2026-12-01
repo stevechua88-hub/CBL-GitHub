@@ -1,0 +1,191 @@
+{
+ "appTitle": "2027 业绩指挥中心",
+ "loading": "加载中…",
+ "months": [
+  "1月",
+  "2月",
+  "3月",
+  "4月",
+  "5月",
+  "6月",
+  "7月",
+  "8月",
+  "9月",
+  "10月",
+  "11月",
+  "12月"
+ ],
+ "noName": "（未填姓名）",
+ "roles": {
+  "gm": "GM",
+  "um": "UM",
+  "agent": "伙伴"
+ },
+ "nav": {
+  "dashboard": "仪表板",
+  "goals": "我的目标",
+  "activity": "每日活动",
+  "reports": "报告",
+  "team": "团队管理",
+  "ranking": "伙伴排名",
+  "tasks": "提醒与任务",
+  "account": "设置"
+ },
+ "timeProgress": "时间进度",
+ "alert": {
+  "good": "正常",
+  "warn": "注意",
+  "bad": "警告",
+  "na": "未开始"
+ },
+ "open": "前往处理",
+ "kpi": {
+  "collected": "Collected（已收保费）",
+  "remaining": "剩余目标",
+  "caseCount": "案件数量",
+  "appointment": "约见",
+  "presentation": "说明",
+  "closing": "成交",
+  "recruitment": "招募",
+  "actual": "实际业绩",
+  "annualTarget": "年度目标",
+  "achievement": "完成率",
+  "groupTarget": "整组目标"
+ },
+ "alerts": {
+  "title": "业绩预警"
+ },
+ "optional": "可留空",
+ "status": {
+  "none": "未设定",
+  "draft": "草稿",
+  "submitted": "已提交",
+  "confirmed": "已确认"
+ },
+ "date": "日期",
+ "note": "备注",
+ "save": "保存",
+ "total": "合计",
+ "name": "姓名",
+ "role": "角色",
+ "back": "返回",
+ "joined": "{d} 加入",
+ "send": "发送",
+ "val": {
+  "positive": "请输入大于 0 的数字。",
+  "number": "请输入 0 或以上的数字。",
+  "integer": "请输入整数。",
+  "percent": "百分比不能超过 100。",
+  "reason": "修改已提交的目标，请填写原因。",
+  "fix": "有栏位需要修正，请查看红字。",
+  "reportEmpty": "报告内容不能全部空白。",
+  "empty": "内容不能空白。",
+  "actionFields": "请填写行动内容和截止日期。",
+  "name": "请填写姓名。",
+  "cfg": "设定有误：目标须大于 0，注意门槛须小于正常门槛。"
+ },
+ "msg": {
+  "saved": "已保存。",
+  "draftSaved": "草稿已保存。",
+  "sent": "已发送。"
+ },
+ "err": {
+  "noDbTitle": "请先登录",
+  "noDb": "请用 Google 账号登录。",
+  "quota": "储存空间已满，请联系 GM。",
+  "denied": "你没有权限修改这一项。",
+  "save": "保存失败，请稍后再试。",
+  "revoked": "你的访问权限已更改，资料可能不是最新的。",
+  "slow": "暂时连不上资料库，显示的资料可能不是最新的。"
+ },
+ "confirm": {
+  "title": "请确认",
+  "yes": "确认",
+  "no": "取消"
+ },
+ "coaching": {
+  "title": "辅导记录",
+  "noNotes": "还没有辅导记录。",
+  "addNote": "新增辅导记录",
+  "actionPlan": "行动计划",
+  "action": "行动",
+  "owner": "负责人",
+  "due": "截止日期",
+  "addAction": "新增行动",
+  "noActions": "还没有行动计划。"
+ },
+ "tasks": {
+  "done": "已完成",
+  "overdue": "逾期",
+  "outstanding": "未完成",
+  "reopen": "改为未完成",
+  "markDone": "标记完成",
+  "lead": "系统提醒会一直显示，直到你完成或事项被正式处理。",
+  "calendar": "日历：接下来的截止日期",
+  "item": "事项"
+ },
+ "account": {
+  "language": "界面语言",
+  "langHelp": "你的语言偏好只影响你自己，并保存在你的账号里；提醒和通知也会用这个语言。",
+  "profile": "个人资料",
+  "code": "伙伴编号",
+  "joinDate": "加入日期",
+  "joinHelp": "新人用来计算 14 天目标期限",
+  "admin": "管理设置（只有 GM 可见）",
+  "year": "年份",
+  "weightsHelp": "每月比重：数字越大，那个月分到的整组目标越多。全部填 1 就是平均分配。",
+  "monthlyPreview": "每月 ANP 预览：",
+  "goalDeadline": "伙伴提交年度目标截止日",
+  "newAgentDays": "新人设定目标期限（天）",
+  "green": "正常门槛（例如 0.9）",
+  "yellow": "注意门槛（例如 0.7）",
+  "privacy": "你输入的备注、反思、行动计划都保持原文，不会被自动翻译。你的个人目标只有你自己和 GM 看得到。"
+ },
+ "export": {
+  "title": "导出报告",
+  "help": "报告语言由你在这里选择，与填写资料的人用哪种语言无关。",
+  "lang": "报告语言",
+  "csv": "导出 CSV",
+  "xlsx": "导出 Excel",
+  "html": "导出打印版（存成 PDF）",
+  "pdfNote": "PDF：先导出打印版，用浏览器打开后选择“打印 → 存成 PDF”。",
+  "teamTitle": "CBL Group {y} 团队业绩报告",
+  "teamFile": "CBL_团队业绩报告",
+  "personalTitle": "{y} 个人目标与业绩 · {name}",
+  "personalFile": "个人目标表",
+  "generated": "报告日期：{d}",
+  "printHint": "用浏览器“打印 → 存成 PDF”即可得到 PDF 文件。",
+  "saved": "文件已导出。",
+  "failed": "导出失败，请再试一次。"
+ },
+ "login": {
+  "lead": "请用你的 Google 账号（Gmail）登录。只有 GM 加入名单的伙伴才能使用。",
+  "google": "用 Google 登录",
+  "note": "第一次登录会弹出 Google 窗口，选你的 Gmail 就可以。",
+  "signOut": "登出",
+  "switch": "换另一个 Gmail 登录",
+  "failed": "登录失败，请再试一次。",
+  "notAllowedTitle": "你还没被加入名单",
+  "notAllowed": "你用 {e} 登录，但这个电邮还不在 GM 的伙伴名单里。请把这个电邮告诉 GM，GM 加入后重新打开就可以用。"
+ },
+ "access": {
+  "title": "伙伴名单（谁可以登录）",
+  "help": "只有名单里的 Gmail 可以登录和填写资料。加入伙伴的 Gmail 后，把下面的网址发给他。",
+  "remove": "移除",
+  "none": "名单还是空的。",
+  "add": "伙伴的 Gmail",
+  "addBtn": "加入名单",
+  "bad": "请输入正确的电邮地址。",
+  "added": "已加入 {e}",
+  "rmAsk": "确定把 {e} 移出名单吗？移除后他就不能再登录，但他之前的资料会保留。",
+  "link": "App 网址："
+ },
+ "install": {
+  "title": "安装到手机",
+  "help": "安装后，手机桌面会出现 CBL 图标，打开就像一般 App。",
+  "btn": "安装 App",
+  "ios": "iPhone：用 Safari 打开这个网址，点“分享”→“加到主画面”。",
+  "android": "Android：用 Chrome 打开，点右上角 ⋮ →“安装 App”或“加到主画面”。",
+  "done": "已安装。"
+ }
+}
