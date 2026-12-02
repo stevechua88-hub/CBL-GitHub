@@ -1,0 +1,47 @@
+{
+ "profile": {
+  "title": "请填写个人资料",
+  "body": "填写姓名和伙伴编号，GM 才能在团队里看到你。"
+ },
+ "goal": {
+  "title": "请设定你的 {y} 年目标",
+  "body": "你尚未提交 {y} 年度个人目标。目标由你自己设定，请在 {date} 前完成并提交。",
+  "late": "你的 {y} 年度个人目标已逾期（截止 {date}）。请立即完成并提交。目标未提交之前，系统将持续提醒。"
+ },
+ "feedback": {
+  "title": "GM 对你的目标写了意见",
+  "body": "请查看意见，决定是否修改目标。"
+ },
+ "activity": {
+  "title": "今天的每日活动还没填",
+  "body": "花一分钟记录今天的约见、说明和成交。"
+ },
+ "weekly": {
+  "overdueTitle": "每周报告逾期提醒",
+  "overdueBody": "你的每周业绩报告尚未提交。请立即完成每周报告。报告未完成之前，系统将持续提醒。",
+  "dueTitle": "本周报告即将截止",
+  "dueBody": "每周报告在本周日晚上截止，请记得提交。"
+ },
+ "monthly": {
+  "overdueTitle": "每月报告逾期提醒",
+  "overdueBody": "你的 {month} 每月报告尚未提交。请立即处理。",
+  "dueTitle": "每月报告即将截止",
+  "dueBody": "请在本月 3 日前提交 {month} 的每月报告。"
+ },
+ "action": {
+  "overdueTitle": "行动计划逾期",
+  "dueTitle": "行动计划即将到期",
+  "body": "{text}（截止 {date}）"
+ },
+ "gm": {
+  "notSubmittedTitle": "有伙伴尚未提交目标",
+  "notSubmittedBody": "{n} 位伙伴还没提交年度目标。",
+  "redTitle": "红色预警",
+  "redBody": "{n} 位伙伴落后于自己设定的目标，请安排辅导。"
+ },
+ "cal": {
+  "goal": "提交年度个人目标",
+  "weekly": "每周报告截止",
+  "monthly": "{month} 每月报告截止"
+ }
+}

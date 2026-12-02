@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CBL 2027 Performance Command Center</title>
+<meta name="theme-color" content="#1240e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CBL 2027">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sales floor's command board — direct, numeric, calm.
+   IDEA: an engineering datasheet for a year of production: one strip, exact panels.
+   PICTURE: the big target gauge (actual vs target with time-progress marker).
+   COLOUR and TYPE: cobalt strip, white, ink, pale cobalt zones; Space Grotesk numbers, Inter + Noto Sans SC text.
+   LAYOUT: strip header + scrolling tab row; panels on one grid, stacking under 600px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#11131a,#e9ecf5);--mut:light-dark(#5b6170,#9aa3b8);
+--line:light-dark(#dfe3ee,#232a40);--zone:light-dark(#eef2ff,#121933);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);
+--good:light-dark(#12804a,#4fd28f);--warn:light-dark(#a86500,#f0b44c);--bad:light-dark(#c42b2b,#ff7a7a);
+--card:light-dark(#ffffff,#0f1426)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.num,h1,h2,.big{font-family:"Space Grotesk",Inter,"Noto Sans SC",sans-serif}
+header.strip{background:var(--co);color:#fff;padding:12px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.strip .brand{font:600 17px/1.2 "Space Grotesk","Noto Sans SC",sans-serif;flex:1 1 220px}
+.strip .brand small{display:block;font:400 12.5px/1.3 Inter,"Noto Sans SC",sans-serif;opacity:.85}
+.lang{display:flex;border:1px solid rgba(255,255,255,.6);border-radius:10px;overflow:hidden}
+.lang button{background:transparent;color:#fff;border:0;padding:8px 14px;min-height:40px;font:600 14px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:var(--co)}
+.who{font-size:13px;opacity:.9}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 max(4vw,14px);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.tabs a{flex:none;padding:12px 12px;color:var(--mut);text-decoration:none;font-weight:500;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a[aria-current=page]{color:var(--co2);border-color:var(--co2)}
+nav.tabs .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--bad);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+main{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 64px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px}
+h3{font-size:16px;margin:0 0 8px}
+p.lead{color:var(--mut);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card)}
+.panel.zone{background:var(--zone);border-color:transparent}
+.kpi .lbl{font-size:13px;color:var(--mut)}
+.kpi .big{font-size:clamp(24px,3.4vw,32px);font-weight:600;line-height:1.15;white-space:nowrap}
+.kpi .sub{font-size:13px;color:var(--mut)}
+.gauge{position:relative;height:18px;border-radius:9px;background:var(--zone);overflow:hidden;margin:10px 0 4px}
+.panel.zone .gauge{background:light-dark(#d9e1ff,#1d2750)}
+.gauge>i{position:absolute;inset:0 auto 0 0;background:var(--co2);border-radius:9px}
+.gauge>b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.hero{display:grid;gap:18px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.hero .big{font-size:clamp(34px,6vw,54px)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+.pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid currentColor}
+.pill.good{color:var(--good)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}.pill.na{color:var(--mut)}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.list li:first-child{border-top:0}
+.list .ic{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--co2)}
+.list .ic.bad{background:var(--bad)}.list .ic.warn{background:var(--warn)}
+.muted{color:var(--mut)}.small{font-size:13px}
+form .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-bottom:12px}
+label.f{display:block;font-size:13.5px;font-weight:500}
+label.f span.h{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}
+textarea{min-height:88px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+input[readonly]{background:var(--zone)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.err{color:var(--bad);font-size:13px;margin-top:4px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+button.b,a.b,label.b{display:inline-flex;align-items:center;text-decoration:none;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--co2);background:var(--co);color:#fff;font:600 15px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
+button.b.ghost,label.b.ghost{background:transparent;color:var(--co2)}
+button.b.danger{background:var(--bad);border-color:var(--bad)}
+button.b:disabled{opacity:.5;cursor:not-allowed}
+button.link{background:none;border:0;color:var(--co2);font:inherit;cursor:pointer;padding:0;text-decoration:underline;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover{background:var(--zone)}
+.scroll{overflow-x:auto}
+.months{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.status{font-size:13px}
+.ugc{white-space:pre-wrap;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14.5px;z-index:20;max-width:92vw}
+.toast.bad{background:var(--bad);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal .box{background:var(--bg);border-radius:14px;padding:20px;max-width:480px;width:100%;border:1px solid var(--line)}
+.empty{padding:24px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:40px;font:500 14px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--co);color:#fff}
+.notice{padding:12px 14px;border-radius:10px;background:var(--zone);font-size:14px;margin-bottom:14px}
+@media(prefers-reduced-motion:no-preference){.gauge>i{transition:width .6s ease}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="strip">
+  <div class="brand" id="brand">CBL Group · 2027<small id="brandSub">&nbsp;</small></div>
+  <div class="who" id="who"></div>
+  <div class="lang" role="group" aria-label="Language / 语言">
+    <button type="button" data-lang="zh" aria-pressed="true" lang="zh">中文</button>
+    <button type="button" data-lang="en" aria-pressed="false" lang="en">English</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+<main id="main"><div class="empty" id="boot">Loading · 加载中…</div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
