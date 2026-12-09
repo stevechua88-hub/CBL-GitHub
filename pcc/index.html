@@ -76,7 +76,7 @@ input[readonly]{background:var(--zone)}
 .err{color:var(--bad);font-size:13px;margin-top:4px}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 button.b,a.b,label.b{display:inline-flex;align-items:center;text-decoration:none;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--co2);background:var(--co);color:#fff;font:600 15px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
-button.b.ghost,label.b.ghost,a.b.ghost{background:transparent;color:var(--co2)}
+button.b.ghost,label.b.ghost{background:transparent;color:var(--co2)}
 button.b.danger{background:var(--bad);border-color:var(--bad)}
 button.b:disabled{opacity:.5;cursor:not-allowed}
 button.link{background:none;border:0;color:var(--co2);font:inherit;cursor:pointer;padding:0;text-decoration:underline;min-height:0}
@@ -98,23 +98,6 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--zone)}
 .seg button{border:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:40px;font:500 14px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--co);color:#fff}
 .notice{padding:12px 14px;border-radius:10px;background:var(--zone);font-size:14px;margin-bottom:14px}
-.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}
-.wk button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;cursor:pointer;color:var(--ink);min-height:76px}
-.wk button small{font-size:12px;color:var(--mut)}
-.wk button b{font:600 clamp(20px,5.5vw,28px)/1.2 "Space Grotesk",sans-serif}
-.wk button i{display:block;height:7px;font-style:normal;font-size:8px;line-height:7px;color:var(--co2);letter-spacing:1px}
-.wk button.on{background:var(--co);border-color:var(--co);color:#fff}.wk button.on small,.wk button.on i{color:#fff}
-.wk button.td b{text-decoration:underline 3px;text-underline-offset:4px}
-.sched{list-style:none;margin:0;padding:0}
-.sched>li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.sched .tm{font:600 22px/1.1 "Space Grotesk",sans-serif;color:var(--co2);white-space:nowrap}
-.sched .tm.fu{color:var(--bad);font-size:16px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.chips button{min-height:38px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 12px;font:500 14px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
-.grid.k4{grid-template-columns:repeat(auto-fit,minmax(min(46%,160px),1fr))}
-.say{background:var(--zone);border-radius:10px;padding:10px 12px;margin:8px 0}
-.say b{display:block;font-size:13.5px;color:var(--co2)}
-tr.late td:first-child{border-left:3px solid var(--warn)}
 @media(prefers-reduced-motion:no-preference){.gauge>i{transition:width .6s ease}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}}
 </style>

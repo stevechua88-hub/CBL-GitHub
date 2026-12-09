@@ -1,6 +1,6 @@
 {
 /* ============ i18n: central dictionaries in /locales/<lang>/<ns>.json ============ */
-const NS = ['common', 'dashboard', 'goals', 'reports', 'notifications', 'diary'];
+const NS = ['common', 'dashboard', 'goals', 'reports', 'notifications'];
 const LANGS = ['zh', 'en'];
 const DICT = { zh: {}, en: {} };
 let LANG = 'zh';
@@ -60,7 +60,7 @@ const monthKey = (y, m) => `${y}-${pad(m + 1)}`;
 const S = {
   db: null, user: null, me: null, isGM: false, dl: null,
   group: null, progress: null, roles: {},
-  members: {}, goals: {}, feedback: {}, activity: {}, reports: {}, production: {}, coaching: {}, rank: {}, diary: {}, isUM: false,
+  members: {}, goals: {}, feedback: {}, activity: {}, reports: {}, production: {}, coaching: {}, rank: {},
   prefs: null, view: 'dashboard', sel: null, draft: {}, errs: {}, loadedAt: 0, slow: false, offline: false, readonly: false,
   rankDim: 'anp', rankPer: 'ytd'
 };
@@ -164,16 +164,7 @@ function myReminders() {
     if (a.due < ymd(now)) out.push({ lv: 'bad', title: t('notifications:action.overdueTitle'), body: t('notifications:action.body', { text: a.text, date: fmtDate(a.due) }), go: 'tasks', ugc: true });
     else if (a.due <= ymd(addDays(now, 1))) out.push({ lv: 'warn', title: t('notifications:action.dueTitle'), body: t('notifications:action.body', { text: a.text, date: fmtDate(a.due) }), go: 'tasks', ugc: true });
   }
-  { const td = ymd(now); const due = dyItems(me).filter(x => x.fu && !x.fuDone && x.fu <= td).length; if (due) out.push({ lv: 'warn', title: t('diary:remTitle'), body: t('diary:remBody', { n: due }), go: 'diary' }); }
-  { const g2 = goalOf(me); const rq = g2 && g2.changeReq; if (rq && rq.decidedAt && rq.decidedAt > (rq.seenAt || '') && rq.status !== 'pending' && ymd(addDays(parseD(rq.decidedAt.slice(0, 10)), 14)) >= ymd(now)) out.push({ lv: 'info', title: t('diary:lock.resultTitle'), body: t(rq.status === 'approved' ? 'diary:lock.approvedBody' : 'diary:lock.rejectedBody'), go: 'goals' }); }
-  if (S.isGM || S.isUM) {
-    const lw = isoWeek(addDays(weekStart(now), -7));
-    const miss = memberIds().filter(u => u !== S.ownerId && u !== me && !(((S.reports[u] || {}).weekly) || {})[lw]);
-    if (now.getFullYear() >= y && miss.length) out.push({ lv: 'warn', title: t('diary:tr.remTitle'), body: t('diary:tr.remBody', { n: miss.length }), go: 'teamrep' });
-  }
   if (S.isGM) {
-    const reqs = memberIds().filter(u => { const g3 = goalOf(u); return g3 && g3.changeReq && g3.changeReq.status === 'pending'; });
-    if (reqs.length) out.push({ lv: 'bad', title: t('diary:lock.gmRemTitle'), body: t('diary:lock.gmRemBody', { n: reqs.length }), go: 'team' });
     const notSub = memberIds().filter(u => u !== me && !hasGoal(goalOf(u)));
     if (notSub.length) out.push({ lv: 'warn', title: t('notifications:gm.notSubmittedTitle'), body: t('notifications:gm.notSubmittedBody', { n: notSub.length }), go: 'team' });
     const red = memberIds().filter(u => alertOf(u).lv === 'bad');
@@ -253,7 +244,7 @@ function confirmBox(msg) {
     document.body.appendChild(m); m.querySelector('[data-a=y]').focus();
   });
 }
-const VIEWS = () => S.gate ? [] : ['dashboard', 'goals', 'diary', 'activity', 'reports'].concat(S.isGM || S.isUM ? ['teamrep'] : [], S.isGM ? ['team'] : [], ['ranking', 'tasks', 'power', 'account']);
+const VIEWS = () => S.gate ? [] : ['dashboard', 'goals', 'activity', 'reports'].concat(S.isGM ? ['team'] : [], ['ranking', 'tasks', 'account']);
 function renderChrome() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   document.title = t('appTitle');
@@ -319,9 +310,9 @@ function goalDraft() {
 function vGoals() {
   const me = S.me, g = goalOf(me), d = goalDraft(), e = S.errs, y = YR(), last = prevYear(me), st = (g && g.status) || 'none';
   const calc = calcWeekly(d), msum = d.monthly.reduce((a, b) => a + num(b), 0);
-  const fb = S.feedback[me]; const locked = st === 'confirmed'; S.lockGoal = locked;
+  const fb = S.feedback[me];
   let h = `<h1>${esc(t('goals:title', { y }))}</h1><p class="lead">${esc(t('goals:lead'))}</p>
-  <p class="status">${esc(t('goals:statusLbl'))} <span class="pill ${st === 'confirmed' ? 'good' : st === 'submitted' ? 'warn' : 'na'}">${locked ? '🔒 ' : ''}${esc(t('status.' + st))}</span> · ${esc(t('goals:deadline', { date: fmtDate(goalDeadline(me)) }))}</p>`;
+  <p class="status">${esc(t('goals:statusLbl'))} <span class="pill ${st === 'confirmed' ? 'good' : st === 'submitted' ? 'warn' : 'na'}">${esc(t('status.' + st))}</span> · ${esc(t('goals:deadline', { date: fmtDate(goalDeadline(me)) }))}</p>`;
   if (fb && (fb.items || []).length) {
     h += `<div class="panel zone"><h3>${esc(t('goals:feedbackTitle'))}</h3><ul class="list">${fb.items.slice().reverse().map(i => `<li><div><div class="small muted">${esc(fmtDate(i.at))}</div><div class="ugc">${esc(i.text)}</div></div></li>`).join('')}</ul></div>`;
   }
@@ -335,23 +326,24 @@ function vGoals() {
   <label class="f">${esc(t('goals:f.why'))}<textarea data-k="why">${esc(d.why)}</textarea></label>
   <h2>2 · ${esc(t('goals:monthlyGoal'))}</h2>
   <p class="small muted">${esc(t('goals:monthlyHelp'))}</p>
-  <div class="months">${d.monthly.map((v, i) => `<label class="f">${esc(monthName(i))}<input inputmode="decimal" data-m="${i}" data-money ${locked ? 'disabled' : ''} value="${esc(v === '' ? '' : liveFmt(v))}" placeholder="${d.anp ? esc(money(num(d.anp) / 12)) : ''}"></label>`).join('')}</div>
-  ${locked ? '' : `<div class="btns"><button type="button" class="b ghost" data-act="splitMonths">${esc(t('goals:splitEven'))}</button></div>`}
+  <div class="months">${d.monthly.map((v, i) => `<label class="f">${esc(monthName(i))}<input inputmode="decimal" data-m="${i}" data-money value="${esc(v === '' ? '' : liveFmt(v))}" placeholder="${d.anp ? esc(money(num(d.anp) / 12)) : ''}"></label>`).join('')}</div>
+  <div class="btns"><button type="button" class="b ghost" data-act="splitMonths">${esc(t('goals:splitEven'))}</button></div>
   ${msum && num(d.anp) && Math.round(msum) !== Math.round(num(d.anp)) ? `<p class="err">${esc(t('goals:monthlyMismatch', { s: rm(msum), a: rm(d.anp) }))}</p>` : ''}
   <h2>3 · ${esc(t('goals:weeklyGoal'))}</h2>
   <p class="small muted">${esc(t('goals:weeklyHelp'))}</p>
   <div class="row">${fld('avgCase', t('goals:f.avgCase'), d.avgCase, e.avgCase, 'RM')}${fld('presToClose', t('goals:f.presToClose'), d.presToClose, e.presToClose, '%')}${fld('apptToPres', t('goals:f.apptToPres'), d.apptToPres, e.apptToPres, '%')}</div>
-  <div class="row">${['appt', 'pres', 'close', 'rec'].map(k => `<label class="f">${esc(t('goals:perWeek', { k: t('kpi.' + kmap(k)) }))}<span class="h" data-calc="${k}">${esc(t('goals:calc', { n: calc[k] || '—' }))}</span><input inputmode="numeric" data-w="${k}" value="${esc(d.weekly[k] || '')}" placeholder="${calc[k] || ''}"></label>`).join('')}</div>
+  <div class="row">${['appt', 'pres', 'close', 'rec'].map(k => `<label class="f">${esc(t('goals:perWeek', { k: t('kpi.' + kmap(k)) }))}<span class="h">${esc(t('goals:calc', { n: calc[k] || '—' }))}</span><input inputmode="numeric" data-w="${k}" value="${esc(d.weekly[k] || '')}" placeholder="${calc[k] || ''}"></label>`).join('')}</div>
+  ${st === 'submitted' || st === 'confirmed' ? `<label class="f">${esc(t('goals:f.reason'))}<span class="h">${esc(t('goals:reasonHelp'))}</span><textarea data-k="reason">${esc(d.reason)}</textarea></label>${e.reason ? `<div class="err">${esc(e.reason)}</div>` : ''}` : ''}
   <div class="btns">
-    ${locked ? `<button type="button" class="b" data-act="saveWeekly">${esc(t('diary:lock.saveWeekly'))}</button>` : `${st === 'none' || st === 'draft' ? `<button type="button" class="b ghost" data-act="saveDraft">${esc(t('goals:saveDraft'))}</button>` : ''}
-    <button type="button" class="b" data-act="submitGoal">${esc(t('diary:lock.submitLock'))}</button>`}
-  </div>${locked ? '' : `<p class="small muted">${esc(t('diary:lock.beforeLock'))}</p>`}</form>`;
-  if (locked) h += lockPanel(g);
+    ${st === 'none' || st === 'draft' ? `<button type="button" class="b ghost" data-act="saveDraft">${esc(t('goals:saveDraft'))}</button>` : ''}
+    <button type="button" class="b" data-act="submitGoal">${esc(st === 'submitted' || st === 'confirmed' ? t('goals:resubmit') : t('goals:submit'))}</button>
+    ${st === 'submitted' ? `<button type="button" class="b ghost" data-act="confirmGoal">${esc(t('goals:confirmFinal'))}</button>` : ''}
+  </div></form>`;
   if (g && (g.history || []).length) h += `<h2>${esc(t('goals:history'))}</h2><div class="scroll"><table class="stack"><thead><tr><th>${esc(t('date'))}</th><th class="n">ANP</th><th class="n">${esc(t('kpi.collected'))}</th><th>${esc(t('goals:f.reason'))}</th></tr></thead><tbody>${g.history.slice().reverse().map(r => `<tr><td>${esc(fmtDate(r.at))}</td><td class="n">${rm(r.from.anp)} → ${rm(r.to.anp)}</td><td class="n">${rm(r.from.collected)} → ${rm(r.to.collected)}</td><td class="ugc">${esc(r.reason)}</td></tr>`).join('')}</tbody></table></div>`;
   return h;
 }
 const kmap = k => ({ appt: 'appointment', pres: 'presentation', close: 'closing', rec: 'recruitment' }[k]);
-function fld(k, label, v, err, hint) { const m = hint === 'RM'; return `<label class="f">${esc(label)}${hint ? `<span class="h">${esc(hint)}</span>` : ''}<input inputmode="decimal" data-k="${k}" ${m ? 'data-money' : ''} ${S.lockGoal && ['anp', 'collected', 'cases', 'recruits'].includes(k) ? 'disabled' : ''} value="${esc(m ? (v === '' ? '' : liveFmt(v)) : v)}" aria-invalid="${err ? 'true' : 'false'}">${err ? `<div class="err">${esc(err)}</div>` : ''}</label>`; }
+function fld(k, label, v, err, hint) { const m = hint === 'RM'; return `<label class="f">${esc(label)}${hint ? `<span class="h">${esc(hint)}</span>` : ''}<input inputmode="decimal" data-k="${k}" ${m ? 'data-money' : ''} value="${esc(m ? (v === '' ? '' : liveFmt(v)) : v)}" aria-invalid="${err ? 'true' : 'false'}">${err ? `<div class="err">${esc(err)}</div>` : ''}</label>`; }
 function prevYear(uid) { const m = (S.production[uid] || {}).months || {}; const y = String(YR() - 1); let anp = 0, col = 0, cases = 0, any = false; for (const k in m) if (k.startsWith(y)) { any = true; anp += num(m[k].anp); col += num(m[k].collected); cases += num(m[k].cases); } return any ? { anp, col, cases } : null; }
 function validateGoal(d, needReason) {
   const e = {}; const nonneg = v => clean(v) !== '' && Number.isFinite(Number(clean(v))) && Number(clean(v)) >= 0;
@@ -365,26 +357,20 @@ function validateGoal(d, needReason) {
   return e;
 }
 async function saveGoal(mode) {
-  const me = S.me, g = goalOf(me), d = goalDraft(), st = (g && g.status) || 'none', locked = st === 'confirmed';
-  if (mode === 'weekly' || locked) {
-    if (!locked) return;
-    S.errs = {}; for (const k of ['avgCase', 'presToClose', 'apptToPres']) { if (clean(d[k]) !== '' && !(Number(clean(d[k])) >= 0)) S.errs[k] = t('val.number'); }
-    for (const k of ['presToClose', 'apptToPres']) if (num(d[k]) > 100) S.errs[k] = t('val.percent');
-    if (Object.keys(S.errs).length) { toast(t('val.fix'), 'bad'); render(); return; }
-    const body = { why: String(d.why || ''), avgCase: clean(d.avgCase) === '' ? '' : num(d.avgCase), presToClose: d.presToClose === '' ? '' : num(d.presToClose), apptToPres: d.apptToPres === '' ? '' : num(d.apptToPres), weekly: Object.fromEntries(Object.entries(d.weekly).filter(([, v]) => v !== '').map(([k, v]) => [k, num(v)])), updatedAt: new Date().toISOString() };
-    if (await writeDoc('goals/' + me, body)) { toast(t('msg.saved')); S.draft.goal = null; }
-    return;
-  }
-  S.errs = mode === 'draft' ? {} : validateGoal(d, false);
+  const me = S.me, g = goalOf(me), d = goalDraft(), st = (g && g.status) || 'none';
+  const revising = (st === 'submitted' || st === 'confirmed') && mode === 'submit';
+  const changed = g && (num(g.anp) !== num(d.anp) || num(g.collected) !== num(d.collected) || num(g.cases) !== num(d.cases));
+  S.errs = mode === 'draft' ? {} : validateGoal(d, revising && changed);
   if (Object.keys(S.errs).length) { toast(t('val.fix'), 'bad'); render(); return; }
   const body = { year: YR(), anp: num(d.anp), collected: num(d.collected), cases: num(d.cases), recruits: clean(d.recruits) === '' ? null : num(d.recruits), why: String(d.why || ''), monthly: d.monthly.map(v => (clean(v) === '' ? '' : num(v))), avgCase: clean(d.avgCase) === '' ? '' : num(d.avgCase), presToClose: d.presToClose === '' ? '' : num(d.presToClose), apptToPres: d.apptToPres === '' ? '' : num(d.apptToPres), weekly: Object.fromEntries(Object.entries(d.weekly).filter(([, v]) => v !== '').map(([k, v]) => [k, num(v)])), updatedAt: new Date().toISOString() };
-  if (mode !== 'draft') {
-    if (!(await confirmBox(t('diary:lock.lockAsk', { anp: rm(body.anp), col: rm(body.collected) })))) return;
-    body.status = 'confirmed'; body.lockedAt = new Date().toISOString(); if (!g || !g.submittedAt) body.submittedAt = body.lockedAt;
-  } else body.status = 'draft';
-  body.history = (g && g.history) || [];
+  body.status = mode === 'draft' ? 'draft' : mode === 'confirm' ? 'confirmed' : 'submitted';
+  if (mode !== 'draft' && st !== 'submitted' && st !== 'confirmed') body.submittedAt = new Date().toISOString();
+  const history = (g && g.history) || [];
+  if (revising && changed) history.push({ at: ymd(today()), from: { anp: num(g.anp), collected: num(g.collected), cases: num(g.cases) }, to: { anp: body.anp, collected: body.collected, cases: body.cases }, reason: String(d.reason).trim() });
+  body.history = history;
+  if (mode === 'confirm' && !(await confirmBox(t('goals:confirmAsk')))) return;
   if (await writeDoc('goals/' + me, Object.assign({}, g || {}, body), 'set')) {
-    toast(t(mode === 'draft' ? 'msg.draftSaved' : 'diary:lock.lockedMsg'));
+    toast(t(mode === 'draft' ? 'msg.draftSaved' : mode === 'confirm' ? 'goals:confirmedMsg' : 'goals:submittedMsg'));
     S.draft.goal = null; S.errs = {};
     const fb = S.feedback[me]; if (fb && (fb.items || []).length) writeDoc('feedback/' + me, { lastReadAt: new Date().toISOString() });
   }
@@ -431,11 +417,8 @@ function vReports() {
   <h2>${esc(t('reports:weekly'))}</h2>
   <form class="panel" id="wrForm" novalidate><div class="row"><label class="f">${esc(t('reports:week'))}<select data-r="week">${weeks.map(w => `<option value="${w.k}" ${w.k === sel.k ? 'selected' : ''}>${esc(t('reports:weekOf', { d: fmtDate(w.ws) }))}${(rep.weekly || {})[w.k] ? ' ✓' : ''}</option>`).join('')}</select></label></div>
   <div class="scroll"><table><thead><tr><th></th>${F.map(k => `<th class="n">${esc(t('kpi.' + kmap(k)))}</th>`).join('')}</tr></thead><tbody><tr><td>${esc(t('kpi.actual'))}</td>${F.map(k => `<td class="n">${tot[k]}</td>`).join('')}</tr>${wt ? `<tr><td>${esc(t('goals:weeklyTarget'))}</td>${F.map(k => `<td class="n">${wt[k] || '—'}</td>`).join('')}</tr>` : ''}</tbody></table></div>
-  <p class="small"><strong>${esc(t('diary:wr.dueLine', { d: fmtDate(addDays(sel.ws, 6)) }))}</strong></p>
-  <div class="row">${WR_NUM.map(k => { const m = WR_MONEY.includes(k), v = wr[k], dc = dyWeekCount(me, sel.ws), hint = k === 'meet' ? dc.meet : k === 'recruit' ? dc.recruit : null; return `<label class="f">${esc(t('diary:wr.' + k))} *${m ? '<span class="h">RM</span>' : hint != null ? `<span class="h">${esc(t('diary:wr.fromDiary', { n: hint }))}</span>` : '<span class="h">&nbsp;</span>'}<input inputmode="${m ? 'decimal' : 'numeric'}" data-wr="${k}" ${m ? 'data-money' : ''} value="${esc(v == null || v === '' ? '' : m ? liveFmt(v) : v)}"></label>`; }).join('')}</div>
-  ${WR_TXT.map(k => `<label class="f">${esc(t('diary:wr.' + k))}${k === 'next' ? ' *' : ''}<textarea data-wr="${k}">${esc(wr[k] || '')}</textarea></label>`).join('')}
-  ${S.errs.wr ? `<div class="err">${esc(S.errs.wr)}</div>` : ''}
-  ${(rep.weekly || {})[sel.k] ? `<p class="small muted">${esc(t('reports:submittedOn', { d: fmtDate(((rep.weekly || {})[sel.k].at || '').slice(0, 10)) }))}${(rep.weekly || {})[sel.k].late ? ' · ' + esc(t('diary:tr.late')) : ''}</p>` : ''}
+  ${['wins', 'issues', 'next', 'help'].map(k => `<label class="f">${esc(t('reports:w.' + k))}<textarea data-wr="${k}">${esc(wr[k] || '')}</textarea></label>`).join('')}
+  ${(rep.weekly || {})[sel.k] ? `<p class="small muted">${esc(t('reports:submittedOn', { d: fmtDate(((rep.weekly || {})[sel.k].at || '').slice(0, 10)) }))}</p>` : ''}
   <div class="btns"><button type="button" class="b" data-act="saveWr">${esc(t('reports:submitWeekly'))}</button></div></form>
   <h2>${esc(t('reports:monthly'))}</h2>
   <form class="panel" id="mrForm" novalidate><div class="row"><label class="f">${esc(t('reports:month'))}<select data-r="month">${Array.from({ length: 12 }, (_, i) => monthKey(YR(), i)).map((k, i) => `<option value="${k}" ${k === d.month ? 'selected' : ''}>${esc(monthName(i))} ${YR()}${(rep.monthly || {})[k] ? ' ✓' : ''}</option>`).join('')}</select></label></div>
@@ -447,22 +430,9 @@ function vReports() {
 async function saveRep(kind) {
   const me = S.me, d = S.draft.rep, src = kind === 'w' ? S.draft.wr : S.draft.mr;
   const prev = ((S.reports[me] || {})[kind === 'w' ? 'weekly' : 'monthly'] || {})[kind === 'w' ? d.week : d.month] || {};
-  const v = Object.assign({}, prev, src || {});
-  let body = {};
-  if (kind === 'w') {
-    S.errs.wr = null;
-    const bad = WR_NUM.filter(k => clean(v[k]) === '' || !(Number(clean(v[k])) >= 0));
-    if (bad.length || !String(v.next || '').trim()) { S.errs.wr = t('diary:wr.needAll'); toast(t('val.fix'), 'bad'); render(); return; }
-    WR_NUM.forEach(k => body[k] = WR_MONEY.includes(k) ? Math.round(num(v[k]) * 100) / 100 : Math.round(num(v[k])));
-    WR_TXT.forEach(k => body[k] = String(v[k] || ''));
-    if (prev.issues) body.issues = prev.issues;
-    const ws = (wrWeeks().find(w => w.k === d.week) || {}).ws || weekStart(today());
-    body.at = new Date().toISOString(); body.late = prev.at && !prev.late ? false : new Date() > wrDue(ws); body.due = ymd(addDays(ws, 6));
-  } else {
-    const keys = ['reflect', 'plan'];
-    if (!keys.some(k => String(v[k] || '').trim())) { toast(t('val.reportEmpty'), 'bad'); return; }
-    keys.forEach(k => body[k] = String(v[k] || '')); body.at = new Date().toISOString();
-  }
+  const v = Object.assign({}, prev, src || {}); const keys = kind === 'w' ? ['wins', 'issues', 'next', 'help'] : ['reflect', 'plan'];
+  if (!keys.some(k => String(v[k] || '').trim())) { toast(t('val.reportEmpty'), 'bad'); return; }
+  const body = {}; keys.forEach(k => body[k] = String(v[k] || '')); body.at = new Date().toISOString();
   const ok = await writeDoc('reports/' + me, kind === 'w' ? { weekly: { [d.week]: body } } : { monthly: { [d.month]: body } });
   if (ok) { toast(t('reports:submittedMsg')); if (kind === 'w') S.draft.wr = null; else S.draft.mr = null; }
 }
@@ -486,7 +456,7 @@ function vAgent(u) {
   const prod = (S.production[u] || {}).months || {}; const wt = weeklyTarget(g); const tot = weekTotals(u, weekStart(today()));
   let h = `<p><button class="link" data-act="back">← ${esc(t('back'))}</button></p><h1 class="ugc">${esc(nameOf(u))}</h1><p class="lead">${esc(mem.code || '')} ${mem.joinDate ? '· ' + esc(t('joined', { d: fmtDate(mem.joinDate) })) : ''} ${pill(a.lv)}</p>
   <div class="row" style="max-width:320px"><label class="f">${esc(t('role'))}<select data-role="${esc(u)}" ${u === S.ownerId ? 'disabled' : ''}>${['agent', 'um'].map(r => `<option value="${r}" ${roleOf(u) === r ? 'selected' : ''}>${esc(t('roles.' + r))}</option>`).join('')}${u === S.ownerId ? `<option selected>${esc(t('roles.gm'))}</option>` : ''}</select></label></div>
-  <h2>${esc(t('goals:title', { y: YR() }))}</h2>${gmReqPanel(u)}`;
+  <h2>${esc(t('goals:title', { y: YR() }))}</h2>`;
   if (!g) h += `<div class="empty">${esc(t('goals:notSet'))}</div>`;
   else h += `<div class="panel"><p class="small muted">${esc(t('goals:readOnlyNote'))}</p><div class="grid"><div class="kpi"><div class="lbl">ANP · ${esc(t('status.' + (g.status || 'draft')))}</div><div class="big num" style="font-size:24px">${rm(g.anp)}</div><div class="sub">${esc(t('kpi.actual'))} ${rm(y.anp)} · ${pct(num(g.anp) ? y.anp / num(g.anp) : 0)}</div></div><div class="kpi"><div class="lbl">${esc(t('kpi.collected'))}</div><div class="big num" style="font-size:24px">${rm(g.collected)}</div><div class="sub">${esc(t('kpi.actual'))} ${rm(y.col)}</div></div><div class="kpi"><div class="lbl">${esc(t('kpi.caseCount'))}</div><div class="big num" style="font-size:24px">${num(g.cases)}</div><div class="sub">${esc(t('kpi.actual'))} ${y.cases}</div></div><div class="kpi"><div class="lbl">${esc(t('kpi.recruitment'))}</div><div class="big num" style="font-size:24px">${g.recruits == null ? '—' : num(g.recruits)}</div></div></div>
   ${g.why ? `<p><strong>${esc(t('goals:f.why'))}</strong></p><p class="ugc">${esc(g.why)}</p>` : ''}
@@ -496,7 +466,7 @@ function vAgent(u) {
   <label class="f">${esc(t('goals:writeFeedback'))}<textarea id="fbText" placeholder="${esc(t('goals:feedbackPh'))}">${esc(S.draft.fb || '')}</textarea></label><div class="btns"><button class="b" data-act="sendFb">${esc(t('send'))}</button></div></div>`;
   h += `<h2>${esc(t('reports:thisWeek'))}</h2><p>${['appt', 'pres', 'close', 'rec'].map(k => `${esc(t('kpi.' + kmap(k)))} <strong>${tot[k]}</strong>${wt ? ` / ${wt[k] || '—'}` : ''}`).join(' · ')}</p>`;
   const wk = Object.keys(rep.weekly || {}).sort().reverse().slice(0, 4);
-  h += `<h2>${esc(t('reports:recent'))}</h2>` + (wk.length ? wk.map(k => { const r = rep.weekly[k]; return `<details class="panel" style="margin-bottom:8px"><summary>${esc(k)} · ${esc(fmtDate((r.at || '').slice(0, 10)))}${r.late ? ' · ' + esc(t('diary:tr.late')) : ''}</summary>${r.anp != null ? `<p class="small">${WR_NUM.map(f => `${esc(t('diary:wr.' + f))} <strong>${esc(WR_MONEY.includes(f) ? rm(r[f]) : String(num(r[f])))}</strong>`).join(' · ')}</p>` : ''}${['wins', 'issues', 'next', 'help'].map(f => r[f] ? `<p><strong>${esc(t('diary:wr.' + f))}</strong></p><p class="ugc">${esc(r[f])}</p>` : '').join('')}</details>`; }).join('') : `<div class="empty">${esc(t('reports:none'))}</div>`);
+  h += `<h2>${esc(t('reports:recent'))}</h2>` + (wk.length ? wk.map(k => { const r = rep.weekly[k]; return `<details class="panel" style="margin-bottom:8px"><summary>${esc(k)} · ${esc(fmtDate((r.at || '').slice(0, 10)))}</summary>${['wins', 'issues', 'next', 'help'].map(f => r[f] ? `<p><strong>${esc(t('reports:w.' + f))}</strong></p><p class="ugc">${esc(r[f])}</p>` : '').join('')}</details>`; }).join('') : `<div class="empty">${esc(t('reports:none'))}</div>`);
   h += `<h2>${esc(t('dashboard:production', { y: YR() }))}</h2><p class="small muted">${esc(t('dashboard:prodHelp'))}</p><div class="scroll"><table><thead><tr><th>${esc(t('reports:month'))}</th><th class="n">ANP</th><th class="n">${esc(t('kpi.collected'))}</th><th class="n">${esc(t('kpi.caseCount'))}</th></tr></thead><tbody>${Array.from({ length: 12 }, (_, i) => { const k = monthKey(YR(), i), r = prod[k] || {}; return `<tr><td>${esc(monthName(i))}</td>${['anp', 'collected', 'cases'].map(f => `<td class="n"><input style="max-width:120px;text-align:right;margin:0" inputmode="decimal" data-prod="${k}|${f}" ${f === 'cases' ? '' : 'data-money'} value="${r[f] != null ? esc(f === 'cases' ? r[f] : money(r[f])) : ''}" aria-label="${esc(monthName(i) + ' ' + f)}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div><div class="btns"><button class="b" data-act="saveProd">${esc(t('save'))}</button></div>`;
   h += `<h2>${esc(t('coaching.title'))}</h2><div class="panel">${(co.notes || []).length ? `<ul class="list">${co.notes.slice().reverse().map(n => `<li><div><div class="small muted">${esc(fmtDate(n.at))}</div><div class="ugc">${esc(n.text)}</div></div></li>`).join('')}</ul>` : `<p class="muted small">${esc(t('coaching.noNotes'))}</p>`}
   <label class="f">${esc(t('coaching.addNote'))}<textarea id="noteText">${esc(S.draft.note || '')}</textarea></label><div class="btns"><button class="b" data-act="addNote">${esc(t('save'))}</button></div></div>`;
@@ -630,184 +600,6 @@ async function doExport(kind, fmt, u) {
 let xlsxP = null;
 function loadXlsx() { if (window.XLSX) return Promise.resolve(); if (!xlsxP) xlsxP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); return xlsxP; }
 
-/* ============ appointment diary (预约日记) — each partner's own; stored at diary/{uid} ============ */
-const DY_TYPES = ['meet', 'service', 'claim', 'recruit', 'other'];
-const DY_STATUS = ['pending', 'met', 'closed', 'moved', 'cancel'];
-const dyItems = (uid = S.me) => ((S.diary[uid] || {}).items) || [];
-const dyMet = x => x.status === 'met' || x.status === 'closed';
-function dyState() { if (!S.draft.dy) S.draft.dy = { sel: ymd(today()), q: '' }; return S.draft.dy; }
-function waLink(p) { const n = String(p || '').replace(/\D/g, ''); if (n.length < 8) return ''; return 'https://wa.me/' + (n.startsWith('60') ? n : n.startsWith('0') ? '6' + n : '60' + n); }
-function gcalLink(title, date, time, mins, details, place) {
-  const s = parseD(date); if (time) { const [h, m] = time.split(':'); s.setHours(+h, +m); } else s.setHours(9, 0);
-  const e = new Date(s.getTime() + mins * 6e4);
-  const f = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia%2FKuala_Lumpur&text=' + encodeURIComponent(title) + '&dates=' + f(s) + '/' + f(e) + '&details=' + encodeURIComponent(details || '') + '&location=' + encodeURIComponent(place || '');
-}
-function dyCard(it, showDate) {
-  const st = it.status === 'closed' ? 'good' : (it.status === 'moved' || it.status === 'cancel') ? 'bad' : it.status === 'met' ? 'good' : 'na';
-  const wa = waLink(it.phone);
-  return `<div class="panel" style="padding:10px 12px"><strong class="ugc">${esc(it.name)}</strong>
-  <div class="chips" style="margin-top:2px"><span class="pill na">${esc(t('diary:type.' + it.type))}</span><span class="pill ${st}">${esc(t('diary:status.' + it.status))}</span></div>
-  ${showDate ? `<div class="small muted">${esc(fmtDate(it.date))}${it.time ? ' · ' + esc(it.time) : ''}</div>` : ''}
-  ${it.place ? `<div class="small ugc">📍 ${esc(it.place)}</div>` : ''}${it.note ? `<div class="small ugc muted">${esc(it.note)}</div>` : ''}
-  ${it.fu && !it.fuDone ? `<div class="small" style="color:var(--bad)">${esc(t('diary:fuLine', { d: fmtDate(it.fu) }))}${it.fuNote ? ' · <span class="ugc">' + esc(it.fuNote) + '</span>' : ''}</div>` : ''}
-  <div class="btns"><button class="b ghost" data-dyedit="${esc(it.id)}">${esc(t('diary:edit'))}</button>${wa ? `<a class="b ghost" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<a class="b ghost" href="${gcalLink(t('diary:type.' + it.type) + '：' + it.name, it.date, it.time, 60, (it.note || '') + (it.phone ? '\n' + it.phone : ''), it.place)}" target="_blank" rel="noopener">${esc(t('diary:addCal'))}</a></div></div>`;
-}
-function vDiary() {
-  const d = dyState(), items = dyItems(), td = ymd(today());
-  if (S.draft.dyForm) return vDiaryForm();
-  const ws = weekStart(parseD(d.sel));
-  let h = `<h1>${esc(t('diary:title'))}</h1><p class="lead">${esc(t('diary:lead'))}</p>
-  <div class="btns" style="align-items:center"><button class="b ghost" data-dynav="-7" aria-label="${esc(t('diary:prevWeek'))}">‹</button><button class="b ghost" data-dynav="0">${esc(t('diary:today'))}</button><button class="b ghost" data-dynav="7" aria-label="${esc(t('diary:nextWeek'))}">›</button><strong style="margin-left:6px">${esc(t('reports:weekOf', { d: fmtDate(ws) }))}</strong></div>
-  <div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => { const s = ymd(addDays(ws, i)); const n = items.filter(x => x.date === s).length + items.filter(x => x.fu === s && !x.fuDone).length; return `<button data-dyday="${s}" class="${s === d.sel ? 'on' : ''} ${s === td ? 'td' : ''}"><small>${esc(t('diary:wd')[i])}</small><b>${addDays(ws, i).getDate()}</b><i>${'●'.repeat(Math.min(n, 4))}</i></button>`; }).join('')}</div>
-  <div class="btns" style="justify-content:space-between;align-items:center"><h2 style="margin:8px 0">${esc((d.sel === td ? t('diary:todayIs') + ' · ' : '') + fmtDate(d.sel))}</h2><button class="b" data-act="dyNew">＋ ${esc(t('diary:new'))}</button></div>`;
-  const day = items.filter(x => x.date === d.sel).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-  const fus = items.filter(x => x.fu === d.sel && !x.fuDone);
-  h += day.length || fus.length ? `<ul class="sched">${day.map(it => `<li><div class="tm">${esc(it.time || t('diary:allDay'))}</div><div>${dyCard(it)}</div></li>`).join('')}${fus.map(it => `<li><div class="tm fu">${esc(t('diary:followUp'))}</div><div>${dyCard(it, true)}</div></li>`).join('')}</ul>` : `<div class="empty">${esc(t('diary:emptyDay'))}</div>`;
-  // this week's numbers from the diary
-  const wk = items.filter(x => x.date >= ymd(ws) && x.date <= ymd(addDays(ws, 6)));
-  const c = { meet: wk.filter(x => dyMet(x) && x.type !== 'recruit').length, closed: wk.filter(x => x.status === 'closed').length, recruit: wk.filter(x => dyMet(x) && x.type === 'recruit').length, service: wk.filter(x => dyMet(x) && (x.type === 'service' || x.type === 'claim')).length };
-  h += `<h2>${esc(t('diary:weekCount'))}</h2><div class="grid k4">${Object.keys(c).map(k => `<div class="panel kpi"><div class="lbl">${esc(t('diary:cnt.' + k))}</div><div class="big num">${c[k]}</div></div>`).join('')}</div>`;
-  // follow-ups
-  const due = items.filter(x => x.fu && !x.fuDone).sort((a, b) => a.fu.localeCompare(b.fu));
-  const late = due.filter(x => x.fu < td), now = due.filter(x => x.fu === td), soon = due.filter(x => x.fu > td && x.fu <= ymd(addDays(today(), 7)));
-  const blk = (lbl, arr, lv) => arr.length ? `<h3 style="margin-top:14px">${esc(lbl)} (${arr.length})</h3><ul class="list panel">${arr.map(it => `<li><span class="ic ${lv}"></span><div style="flex:1"><strong class="ugc">${esc(it.name)}</strong> <span class="small muted">${esc(fmtDate(it.fu))}</span><div class="small ugc">${esc(it.fuNote || t('diary:followUp'))}</div><div class="btns"><button class="b" data-dydone="${esc(it.id)}">✓ ${esc(t('diary:fuDone'))}</button>${waLink(it.phone) ? `<a class="b ghost" href="${waLink(it.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<a class="b ghost" href="${gcalLink(t('diary:followUp') + '：' + it.name, it.fu, '09:00', 30, it.fuNote || '', it.place)}" target="_blank" rel="noopener">${esc(t('diary:addCal'))}</a></div></div></li>`).join('')}</ul>` : '';
-  h += `<h2>${esc(t('diary:fuTitle'))}</h2>` + ((blk(t('diary:fuLate'), late, 'bad') + blk(t('diary:fuToday'), now, 'warn') + blk(t('diary:fuSoon'), soon, '')) || `<div class="empty">${esc(t('diary:fuNone'))}</div>`);
-  // all records
-  const q = String(d.q || '').trim().toLowerCase();
-  const all = items.filter(x => !q || [x.name, x.phone, x.note, x.place, x.fuNote].join(' ').toLowerCase().includes(q)).sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || ''))).slice(0, 60);
-  h += `<h2>${esc(t('diary:allTitle'))}</h2><label class="f">${esc(t('diary:search'))}<input type="search" data-dyq value="${esc(d.q || '')}"></label>
-  ${all.length ? `<div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>${esc(t('date'))}</th><th>${esc(t('diary:f.name'))}</th><th>${esc(t('diary:f.type'))}</th><th>${esc(t('diary:f.status'))}</th><th></th></tr></thead><tbody>${all.map(x => `<tr><td>${esc(fmtDate(x.date))}</td><td class="ugc">${esc(x.name)}</td><td>${esc(t('diary:type.' + x.type))}</td><td>${esc(t('diary:status.' + x.status))}</td><td><button class="link" data-dyedit="${esc(x.id)}">${esc(t('diary:edit'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty" style="margin-top:8px">${esc(q ? t('diary:noMatch') : t('diary:noRecords'))}</div>`}`;
-  return h;
-}
-function vDiaryForm() {
-  const f = S.draft.dyForm, e = S.errs;
-  const sel = (k, arr) => `<select data-dy="${k}">${arr.map(v => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${esc(t('diary:' + k + '.' + v))}</option>`).join('')}</select>`;
-  return `<p><button class="link" data-act="dyCancel">← ${esc(t('back'))}</button></p><h1>${esc(f.id ? t('diary:editTitle') : t('diary:newTitle'))}</h1>
-  <form class="panel" id="dyForm" novalidate><div class="row">
-   <label class="f">${esc(t('diary:f.name'))} *<input data-dy="name" value="${esc(f.name || '')}" autocomplete="off">${e.dyName ? `<div class="err">${esc(e.dyName)}</div>` : ''}</label>
-   <label class="f">${esc(t('diary:f.phone'))}<input data-dy="phone" type="tel" inputmode="tel" value="${esc(f.phone || '')}"></label>
-   <label class="f">${esc(t('diary:f.type'))}${sel('type', DY_TYPES)}</label></div>
-  <div class="row"><label class="f">${esc(t('date'))} *<input type="date" data-dy="date" value="${esc(f.date || '')}"></label><label class="f">${esc(t('diary:f.time'))}<input type="time" data-dy="time" value="${esc(f.time || '')}"></label><label class="f">${esc(t('diary:f.place'))}<input data-dy="place" value="${esc(f.place || '')}"></label></div>
-  <label class="f">${esc(t('diary:f.note'))}<textarea data-dy="note">${esc(f.note || '')}</textarea></label>
-  <div class="row" style="margin-top:12px"><label class="f">${esc(t('diary:f.status'))}${sel('status', DY_STATUS)}</label></div>
-  <div class="notice"><strong>${esc(t('diary:f.fu'))}</strong><div class="chips">${[[1, 'q1'], [3, 'q3'], [7, 'q7'], [30, 'q30'], [0, 'q0']].map(([n, k]) => `<button type="button" data-dyquick="${n}">${esc(t('diary:' + k))}</button>`).join('')}</div>
-  <div class="row" style="margin-top:10px"><label class="f">${esc(t('date'))}<input type="date" data-dy="fu" value="${esc(f.fu || '')}"></label><label class="f">${esc(t('diary:f.fuNote'))}<input data-dy="fuNote" value="${esc(f.fuNote || '')}"></label></div></div>
-  ${e.dyDate ? `<div class="err">${esc(e.dyDate)}</div>` : ''}
-  <div class="btns"><button type="button" class="b" data-act="dySave">${esc(t('save'))}</button><button type="button" class="b ghost" data-act="dyCancel">${esc(t('confirm.no'))}</button>${f.id ? `<button type="button" class="b danger" data-act="dyDel">${esc(t('diary:delete'))}</button>` : ''}</div></form>`;
-}
-function dyOpen(id) {
-  const it = dyItems().find(x => x.id === id);
-  S.draft.dyForm = it ? JSON.parse(JSON.stringify(it)) : { type: 'meet', status: 'pending', date: dyState().sel };
-  S.errs = {}; render(); window.scrollTo(0, 0);
-}
-async function dyWrite(items) { return writeDoc('diary/' + S.me, { items, updatedAt: new Date().toISOString() }, 'set'); }
-async function dySave() {
-  const f = S.draft.dyForm; S.errs = {};
-  if (!String(f.name || '').trim()) S.errs.dyName = t('val.name');
-  if (!f.date) S.errs.dyDate = t('diary:needDate');
-  if (Object.keys(S.errs).length) { render(); return; }
-  const old = dyItems().find(x => x.id === f.id);
-  const it = { id: f.id || ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), name: String(f.name).trim(), phone: String(f.phone || '').trim(), type: DY_TYPES.includes(f.type) ? f.type : 'meet', date: f.date, time: f.time || '', place: String(f.place || '').trim(), note: String(f.note || '').trim(), status: DY_STATUS.includes(f.status) ? f.status : 'pending', fu: f.fu || '', fuNote: String(f.fuNote || '').trim(), fuDone: old && old.fu === (f.fu || '') ? !!old.fuDone : false, created: old ? old.created || '' : new Date().toISOString() };
-  const items = dyItems().filter(x => x.id !== it.id).concat([it]);
-  if (await dyWrite(items)) { S.draft.dyForm = null; dyState().sel = it.date; toast(t('msg.saved')); render(); }
-}
-async function dyDel() {
-  const f = S.draft.dyForm; if (!f || !f.id || !(await confirmBox(t('diary:delAsk')))) return;
-  if (await dyWrite(dyItems().filter(x => x.id !== f.id))) { S.draft.dyForm = null; toast(t('msg.saved')); render(); }
-}
-async function dyFuDone(id) { const items = dyItems().map(x => (x.id === id ? Object.assign({}, x, { fuDone: true }) : x)); if (await dyWrite(items)) toast(t('msg.saved')); }
-function dyWeekCount(uid, ws) {
-  const a = ymd(ws), b = ymd(addDays(ws, 6)), wk = dyItems(uid).filter(x => x.date >= a && x.date <= b);
-  return { meet: wk.filter(x => dyMet(x) && x.type !== 'recruit').length, recruit: wk.filter(x => dyMet(x) && x.type === 'recruit').length };
-}
-
-/* ============ 高效能量 guide (static, bilingual) ============ */
-function vPower() {
-  const P = t('diary:power');
-  return `<h1>${esc(P.title)}</h1><p class="lead">${esc(P.lead)}</p>` + P.sections.map((s, i) => `<details class="panel" style="margin-bottom:10px" ${i === 0 ? 'open' : ''}><summary><strong>${i + 1} · ${esc(s.h)}</strong></summary>
-  ${(s.blocks || []).map(b => b.say ? `<div class="say"><b>${esc(b.say)}</b>${esc(b.text)}</div>` : `<h3 style="margin-top:14px">${esc(b.h)}</h3>${b.ol ? `<ol>${b.ol.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${b.ul ? `<ul>${b.ul.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${b.p ? `<p class="small muted">${esc(b.p)}</p>` : ''}`).join('')}</details>`).join('');
-}
-
-/* ============ team weekly reports (GM + UM) ============ */
-const WR_NUM = ['anp', 'collected', 'cases', 'meet', 'newNames', 'recruit'];
-const WR_MONEY = ['anp', 'collected'];
-const WR_TXT = ['wins', 'next', 'help'];
-function wrDue(ws) { const s = addDays(ws, 6); s.setHours(23, 59, 59, 999); return s; }
-function wrWeeks(n = 9) { const out = []; let ws = weekStart(today()); for (let i = 0; i < n; i++, ws = addDays(ws, -7)) out.push({ k: isoWeek(ws), ws }); return out; }
-function vTeamRep() {
-  const weeks = wrWeeks(), now = today();
-  if (!S.draft.tr) S.draft.tr = now.getDay() === 0 ? weeks[0].k : weeks[1].k;
-  const sel = weeks.find(w => w.k === S.draft.tr) || weeks[1];
-  const ids = memberIds().filter(u => u !== S.ownerId).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-  const rows = ids.map(u => ({ u, r: (((S.reports[u] || {}).weekly) || {})[sel.k] }));
-  const tot = {}; WR_NUM.forEach(k => tot[k] = rows.reduce((s, x) => s + (x.r ? num(x.r[k]) : 0), 0));
-  const done = rows.filter(x => x.r).length;
-  const fmtv = (k, v) => WR_MONEY.includes(k) ? rm(v) : String(num(v));
-  let h = `<h1>${esc(t('diary:tr.title'))}</h1><p class="lead">${esc(t('diary:tr.lead'))}</p>
-  <div class="row" style="max-width:360px"><label class="f">${esc(t('reports:week'))}<select data-trweek>${weeks.map(w => `<option value="${w.k}" ${w.k === sel.k ? 'selected' : ''}>${esc(t('reports:weekOf', { d: fmtDate(w.ws) }))}</option>`).join('')}</select></label></div>
-  <p><strong>${esc(t('diary:tr.doneN', { n: done, all: rows.length }))}</strong> · <span class="small muted">${esc(t('diary:tr.due', { d: fmtDate(addDays(sel.ws, 6)) }))}</span></p>`;
-  if (!rows.length) return h + `<div class="empty">${esc(t('dashboard:noMembers'))}</div>`;
-  h += `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('name'))}</th><th>${esc(t('goals:statusLbl'))}</th>${WR_NUM.map(k => `<th class="n">${esc(t('diary:wr.' + k))}</th>`).join('')}</tr></thead><tbody>
-  ${rows.map(({ u, r }) => `<tr class="${r && r.late ? 'late' : ''}"><td><strong class="ugc">${esc(nameOf(u))}</strong></td><td>${!r ? `<span class="pill bad">${esc(t('reports:missing'))}</span>` : r.late ? `<span class="pill warn">${esc(t('diary:tr.late'))}</span>` : `<span class="pill good">${esc(t('reports:done'))}</span>`}</td>${WR_NUM.map(k => `<td class="n">${r && r[k] != null ? esc(fmtv(k, r[k])) : '—'}</td>`).join('')}</tr>`).join('')}
-  <tr><th>${esc(t('total'))}</th><th></th>${WR_NUM.map(k => `<th class="n">${esc(fmtv(k, tot[k]))}</th>`).join('')}</tr></tbody></table></div>`;
-  const withText = rows.filter(x => x.r);
-  h += `<h2>${esc(t('diary:tr.details'))}</h2>` + (withText.length ? withText.map(({ u, r }) => `<details class="panel" style="margin-bottom:8px" ${String(r.help || '').trim() ? 'open' : ''}><summary><strong class="ugc">${esc(nameOf(u))}</strong> ${String(r.help || '').trim() ? `<span class="pill warn">${esc(t('diary:tr.needsHelp'))}</span>` : ''} <span class="small muted">${esc(fmtDate(String(r.at || '').slice(0, 10)))}</span></summary>${WR_TXT.concat(['issues']).map(f => r[f] ? `<p><strong>${esc(t('diary:wr.' + f))}</strong></p><p class="ugc">${esc(r[f])}</p>` : '').join('')}</details>`).join('') : `<div class="empty">${esc(t('reports:none'))}</div>`);
-  return h;
-}
-
-/* ============ locked goals: change requests (partner asks, GM approves) ============ */
-function reviewWindow(year) {
-  const n = new Date(), cy = n.getFullYear(), m = n.getMonth();
-  if (+year > cy) return { ok: true, msg: t('diary:lock.preYear') };
-  if (+year < cy) return { ok: false, msg: t('diary:lock.yearOver') };
-  if ([3, 6, 9].includes(m)) return { ok: true, msg: t('diary:lock.open', { m: m + 1 }) };
-  const nx = [3, 6, 9].find(x => x > m);
-  return { ok: false, msg: nx !== undefined ? t('diary:lock.next', { m: nx + 1 }) : t('diary:lock.closed') };
-}
-function lockPanel(g) {
-  const w = reviewWindow(g.year || YR()), req = g.changeReq, d = S.draft.req || {};
-  let h = `<h2>${esc(t('diary:lock.title'))}</h2><div class="panel"><p>${esc(t('diary:lock.rule'))}</p><p class="small"><strong>${esc(w.msg)}</strong></p>`;
-  if (req && req.status === 'pending') return h + `<div class="notice">${esc(t('diary:lock.pending', { d: fmtDate(String(req.at || '').slice(0, 10)) }))}<br>ANP ${rm(req.anp)} · ${esc(t('kpi.collected'))} ${rm(req.collected)} · ${esc(t('kpi.caseCount'))} ${num(req.cases)}</div></div>`;
-  if (req && req.status === 'rejected') h += `<div class="notice">${esc(t('diary:lock.rejected'))}${req.gmNote ? ' <span class="ugc">' + esc(req.gmNote) + '</span>' : ''}</div>`;
-  if (!w.ok) return h + '</div>';
-  const e = S.errs;
-  return h + `<form id="reqForm" novalidate><div class="row"><label class="f">${esc(t('diary:lock.boss'))} *<input data-req="boss" value="${esc(d.boss || '')}"></label><label class="f">${esc(t('diary:lock.reviewDate'))} *<input type="date" data-req="reviewDate" value="${esc(d.reviewDate || ymd(today()))}"></label></div>
-  <div class="row"><label class="f">${esc(t('goals:f.anp'))}<span class="h">RM</span><input inputmode="decimal" data-money data-req="anp" value="${esc(d.anp != null ? d.anp : liveFmt(g.anp))}"></label><label class="f">${esc(t('goals:f.collected'))}<span class="h">RM</span><input inputmode="decimal" data-money data-req="collected" value="${esc(d.collected != null ? d.collected : liveFmt(g.collected))}"></label><label class="f">${esc(t('kpi.caseCount'))}<input inputmode="numeric" data-req="cases" value="${esc(d.cases != null ? d.cases : num(g.cases))}"></label></div>
-  <label class="f">${esc(t('goals:f.reason'))} *<textarea data-req="reason">${esc(d.reason || '')}</textarea></label>${e.req ? `<div class="err">${esc(e.req)}</div>` : ''}
-  <div class="btns"><button type="button" class="b" data-act="sendReq">${esc(t('diary:lock.send'))}</button></div></form></div>`;
-}
-async function sendReq() {
-  const g = goalOf(S.me), d = S.draft.req || {};
-  if (!g || !reviewWindow(g.year || YR()).ok) return;
-  if (!String(d.boss || '').trim() || !String(d.reason || '').trim()) { S.errs.req = t('diary:lock.needFields'); render(); return; }
-  const req = { at: new Date().toISOString(), boss: String(d.boss).trim(), reviewDate: d.reviewDate || ymd(today()), reason: String(d.reason).trim(), anp: num(d.anp != null ? d.anp : g.anp), collected: num(d.collected != null ? d.collected : g.collected), cases: Math.round(num(d.cases != null ? d.cases : g.cases)), status: 'pending' };
-  if (!(req.anp > 0)) { S.errs.req = t('val.positive'); render(); return; }
-  S.errs.req = null;
-  if (await writeDoc('goals/' + S.me, { changeReq: req, updatedAt: new Date().toISOString() })) { S.draft.req = null; toast(t('diary:lock.sent')); }
-}
-function gmReqPanel(u) {
-  const g = goalOf(u), req = g && g.changeReq; if (!req || req.status !== 'pending') return '';
-  return `<div class="panel zone"><h3>${esc(t('diary:lock.gmTitle'))}</h3><p class="small">${esc(t('diary:lock.gmLine', { boss: req.boss, d: fmtDate(req.reviewDate) }))}</p>
-  <div class="scroll"><table><thead><tr><th></th><th class="n">ANP</th><th class="n">${esc(t('kpi.collected'))}</th><th class="n">${esc(t('kpi.caseCount'))}</th></tr></thead><tbody><tr><td>${esc(t('diary:lock.now'))}</td><td class="n">${rm(g.anp)}</td><td class="n">${rm(g.collected)}</td><td class="n">${num(g.cases)}</td></tr><tr><td><strong>${esc(t('diary:lock.newV'))}</strong></td><td class="n"><strong>${rm(req.anp)}</strong></td><td class="n"><strong>${rm(req.collected)}</strong></td><td class="n"><strong>${num(req.cases)}</strong></td></tr></tbody></table></div>
-  <p><strong>${esc(t('goals:f.reason'))}</strong></p><p class="ugc">${esc(req.reason)}</p>
-  <label class="f">${esc(t('diary:lock.gmNote'))}<textarea id="reqNote">${esc(S.draft.reqNote || '')}</textarea></label>
-  <div class="btns"><button class="b" data-act="approveReq">${esc(t('diary:lock.approve'))}</button><button class="b ghost" data-act="rejectReq">${esc(t('diary:lock.reject'))}</button></div></div>`;
-}
-async function decideReq(ok) {
-  const u = S.sel, g = goalOf(u), req = g && g.changeReq; if (!req) return;
-  if (!(await confirmBox(t(ok ? 'diary:lock.approveAsk' : 'diary:lock.rejectAsk', { n: nameOf(u) })))) return;
-  const at = new Date().toISOString(), note = String(S.draft.reqNote || '').trim();
-  let body;
-  if (ok) {
-    const f = num(g.anp) ? req.anp / num(g.anp) : 1;
-    const monthly = (g.monthly || []).map(v => (v === '' || v == null ? v : Math.round(num(v) * f * 100) / 100));
-    const history = (g.history || []).concat([{ at: ymd(today()), from: { anp: num(g.anp), collected: num(g.collected), cases: num(g.cases) }, to: { anp: req.anp, collected: req.collected, cases: req.cases }, reason: req.reason, boss: req.boss, reviewDate: req.reviewDate, approvedAt: at }]);
-    body = Object.assign({}, g, { anp: req.anp, collected: req.collected, cases: req.cases, monthly, history, changeReq: Object.assign({}, req, { status: 'approved', decidedAt: at, gmNote: note }), updatedAt: at });
-  } else body = Object.assign({}, g, { changeReq: Object.assign({}, req, { status: 'rejected', decidedAt: at, gmNote: note }) });
-  if (await writeDoc('goals/' + u, body, 'set')) { S.draft.reqNote = null; toast(t(ok ? 'diary:lock.approved' : 'diary:lock.rejectedMsg')); }
-}
-
 /* ============ render + events ============ */
 function render() {
   renderPending = false; renderChrome();
@@ -817,10 +609,10 @@ function render() {
   if (!S.me) { main.innerHTML = `<div class="empty">${esc(t('loading'))}</div>`; return; }
   const v = S.view;
   const top = (S.offline ? `<div class="notice">${esc(t('err.revoked'))}</div>` : '') + (S.slow ? `<div class="notice">${esc(t('err.slow'))}</div>` : '');
-  const html = v === 'diary' ? vDiary() : v === 'power' ? vPower() : v === 'teamrep' && (S.isGM || S.isUM) ? vTeamRep() : v === 'goals' ? vGoals() : v === 'activity' ? vActivity() : v === 'reports' ? vReports() : v === 'team' && S.isGM ? vTeam() : v === 'ranking' ? vRanking() : v === 'tasks' ? vTasks() : v === 'account' ? vAccount() : vDashboard();
+  const html = v === 'goals' ? vGoals() : v === 'activity' ? vActivity() : v === 'reports' ? vReports() : v === 'team' && S.isGM ? vTeam() : v === 'ranking' ? vRanking() : v === 'tasks' ? vTasks() : v === 'account' ? vAccount() : vDashboard();
   main.innerHTML = top + html;
 }
-function route() { const h = (location.hash || '').slice(1); S.view = VIEWS().includes(h) ? h : 'dashboard'; if (S.view !== 'team') S.sel = null; if (S.view !== 'diary') S.draft.dyForm = null; S.errs = {}; render(); window.scrollTo(0, 0); }
+function route() { const h = (location.hash || '').slice(1); S.view = VIEWS().includes(h) ? h : 'dashboard'; if (S.view !== 'team') S.sel = null; S.errs = {}; render(); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', route);
 
 async function setLang(l) {
@@ -846,26 +638,10 @@ document.addEventListener('click', e => {
   else if (act === 'saveProd') saveProd();
   else if (act === 'saveProf') saveProf();
   else if (act === 'saveCfg') saveCfg();
-  else if (act === 'saveWeekly') saveGoal('weekly');
-  else if (act === 'dyNew') dyOpen(null);
-  else if (act === 'dySave') dySave();
-  else if (act === 'dyCancel') { S.draft.dyForm = null; S.errs = {}; render(); }
-  else if (act === 'dyDel') dyDel();
-  else if (act === 'sendReq') sendReq();
-  else if (act === 'approveReq') decideReq(true);
-  else if (act === 'rejectReq') decideReq(false);
   else if (act === 'addEmail') addEmail();
   else if (act === 'install' && installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); }
   else if (act === 'signIn') signIn();
-  else if (act === 'modeRegister') { S.authMode = 'register'; S.loginErr = S.loginMsg = null; render(); }
-  else if (act === 'modeLogin') { S.authMode = 'login'; S.loginErr = S.loginMsg = null; render(); }
-  else if (act === 'forgotPw') forgotPw();
   else if (act === 'signOut') { firebase.auth().signOut().then(() => location.reload()); }
-  const dye = e.target.closest('[data-dyedit]'); if (dye) { dyOpen(dye.dataset.dyedit); return; }
-  const dyd = e.target.closest('[data-dyday]'); if (dyd) { dyState().sel = dyd.dataset.dyday; render(); return; }
-  const dyn = e.target.closest('[data-dynav]'); if (dyn) { const n = +dyn.dataset.dynav, st = dyState(); st.sel = n ? ymd(addDays(weekStart(parseD(st.sel)), n)) : ymd(today()); render(); return; }
-  const dyk = e.target.closest('[data-dydone]'); if (dyk) { dyFuDone(dyk.dataset.dydone); return; }
-  const dyq = e.target.closest('[data-dyquick]'); if (dyq && S.draft.dyForm) { const n = +dyq.dataset.dyquick, f = S.draft.dyForm; f.fu = n ? ymd(addDays(parseD(f.date || ymd(today())), n)) : ''; const i = document.querySelector('[data-dy="fu"]'); if (i) i.value = f.fu; return; }
   const rme = e.target.closest('[data-rmemail]'); if (rme) rmEmail(rme.dataset.rmemail);
   const sel = e.target.closest('[data-sel]'); if (sel) { S.sel = sel.dataset.sel; S.draft.prod = null; render(); window.scrollTo(0, 0); }
   const tg = e.target.closest('[data-toggle]'); if (tg) toggleAction(...tg.dataset.toggle.split('|'));
@@ -881,17 +657,10 @@ document.addEventListener('input', e => {
     const keep = old.slice(0, pos).replace(/[^\d.]/g, '').length; const nv = liveFmt(old);
     if (nv !== old) { el.value = nv; let c = 0, p = 0; while (p < nv.length && c < keep) { if (/[\d.]/.test(nv[p])) c++; p++; } try { el.setSelectionRange(p, p); } catch (x) { } }
   }
-  if (el.closest('#goalForm')) {
-    const d = goalDraft(); if (ds.k) d[ds.k] = el.value; if (ds.m != null) d.monthly[+ds.m] = el.value; if (ds.w) d.weekly[ds.w] = el.value;
-    const c = calcWeekly(d); document.querySelectorAll('[data-calc]').forEach(s => { const k = s.dataset.calc; s.textContent = t('goals:calc', { n: c[k] || '—' }); const inp = document.querySelector(`[data-w="${k}"]`); if (inp) inp.placeholder = c[k] || ''; });
-  }
+  if (el.closest('#goalForm')) { const d = goalDraft(); if (ds.k) d[ds.k] = el.value; if (ds.m != null) d.monthly[+ds.m] = el.value; if (ds.w) d.weekly[ds.w] = el.value; }
   else if (ds.v) { S.draft.actVals = S.draft.actVals || Object.assign({}, ((S.activity[S.me] || {}).days || {})[S.draft.act.date] || {}); S.draft.actVals[ds.v] = el.value; }
   else if (ds.wr) { S.draft.wr = S.draft.wr || Object.assign({}, ((S.reports[S.me] || {}).weekly || {})[S.draft.rep.week] || {}); S.draft.wr[ds.wr] = el.value; }
   else if (ds.mr) { S.draft.mr = S.draft.mr || Object.assign({}, ((S.reports[S.me] || {}).monthly || {})[S.draft.rep.month] || {}); S.draft.mr[ds.mr] = el.value; }
-  else if (ds.dy) { if (S.draft.dyForm) S.draft.dyForm[ds.dy] = el.value; }
-  else if ('dyq' in ds) { dyState().q = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('[data-dyq]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { } } }
-  else if (ds.req) { S.draft.req = S.draft.req || {}; S.draft.req[ds.req] = el.value; }
-  else if (el.id === 'reqNote') S.draft.reqNote = el.value;
   else if (el.id === 'fbText') S.draft.fb = el.value;
   else if (el.id === 'noteText') S.draft.note = el.value;
   else if (el.id === 'acText') S.draft.acText = el.value;
@@ -908,7 +677,6 @@ document.addEventListener('change', e => {
   else if (ds.r === 'week') { S.draft.rep.week = el.value; S.draft.wr = null; render(); }
   else if (ds.r === 'month') { S.draft.rep.month = el.value; S.draft.mr = null; render(); }
   else if ('exlang' in ds) { S.draft.exLang = el.value; }
-  else if ('trweek' in ds) { S.draft.tr = el.value; render(); }
   else if (ds.role) setRole(ds.role, el.value);
   else if (el.id === 'acDue') S.draft.acDue = el.value;
   else if (el.id === 'csvIn' && el.files[0]) importCsv(el.files[0]);
@@ -994,54 +762,9 @@ async function signIn() {
   catch (e) { if (e && /popup-blocked|operation-not-supported/.test(e.code || '')) { try { await firebase.auth().signInWithRedirect(p); } catch (x) { toast(t('login.failed'), 'bad'); } } else if (e && !/popup-closed|cancelled-popup/.test(e.code || '')) { console.error(e); toast(t('login.failed'), 'bad'); } }
 }
 function vGate(kind) {
-  if (kind === 'login') {
-    const reg = S.authMode === 'register', L = S.loginDraft || (S.loginDraft = { email: '', pw: '', pw2: '' });
-    return `<div class="panel zone" style="max-width:560px"><h1>${esc(t('appTitle'))}</h1><p>${esc(t(reg ? 'login.regLead' : 'login.lead'))}</p>
-    <form id="loginForm" novalidate>
-      <label class="f">Gmail<input id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" value="${esc(L.email)}"></label>
-      <label class="f">${esc(t('login.pw'))}<span class="h">${esc(t('login.pwHelp'))}</span><input id="lgPw" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" value="${esc(L.pw)}"></label>
-      ${reg ? `<label class="f">${esc(t('login.pw2'))}<input id="lgPw2" type="password" autocomplete="new-password" value="${esc(L.pw2)}"></label>` : ''}
-      ${S.loginErr ? `<div class="err" role="alert">${esc(S.loginErr)}</div>` : ''}${S.loginMsg ? `<div class="notice" style="margin-top:10px">${esc(S.loginMsg)}</div>` : ''}
-      <div class="btns"><button type="submit" class="b">${esc(t(reg ? 'login.registerBtn' : 'login.loginBtn'))}</button></div>
-    </form>
-    <p>${reg ? `<button class="link" data-act="modeLogin">${esc(t('login.haveAccount'))}</button>` : `<button class="link" data-act="modeRegister">${esc(t('login.firstTime'))}</button> · <button class="link" data-act="forgotPw">${esc(t('login.forgot'))}</button>`}</p>
-    <p class="small muted" style="margin-top:22px">${esc(t('login.gmNote'))} <button class="link" data-act="signIn">${esc(t('login.google'))}</button></p></div>`;
-  }
+  if (kind === 'login') return `<div class="panel zone" style="max-width:560px"><h1>${esc(t('appTitle'))}</h1><p>${esc(t('login.lead'))}</p><div class="btns"><button class="b" data-act="signIn">${esc(t('login.google'))}</button></div><p class="small muted">${esc(t('login.note'))}</p></div>`;
   return `<div class="panel zone" style="max-width:560px"><h1>${esc(t('login.notAllowedTitle'))}</h1><p class="ugc">${esc(t('login.notAllowed', { e: S.email || '' }))}</p><div class="btns"><button class="b ghost" data-act="signOut">${esc(t('login.switch'))}</button></div></div>`;
 }
-function authErr(e) {
-  const c = (e && e.code) || '';
-  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return t('login.e.wrong');
-  if (/email-already-in-use/.test(c)) return t('login.e.exists');
-  if (/weak-password/.test(c)) return t('login.e.weak');
-  if (/invalid-email/.test(c)) return t('login.e.email');
-  if (/too-many-requests/.test(c)) return t('login.e.many');
-  if (/operation-not-allowed/.test(c)) return t('login.e.disabled');
-  if (/network/.test(c)) return t('login.e.network');
-  return t('login.failed');
-}
-async function emailAuth() {
-  const L = S.loginDraft || {}, email = String(L.email || '').trim().toLowerCase(), pw = String(L.pw || '');
-  S.loginMsg = null;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { S.loginErr = t('login.e.email'); render(); return; }
-  if (pw.length < 6) { S.loginErr = t('login.e.weak'); render(); return; }
-  if (S.authMode === 'register' && pw !== String(L.pw2 || '')) { S.loginErr = t('login.e.mismatch'); render(); return; }
-  S.loginErr = null; const btn = document.querySelector('#loginForm button[type=submit]'); if (btn) btn.disabled = true;
-  try {
-    if (S.authMode === 'register') await firebase.auth().createUserWithEmailAndPassword(email, pw);
-    else await firebase.auth().signInWithEmailAndPassword(email, pw);
-    location.reload();
-  } catch (e) { console.error(e); S.loginErr = authErr(e); render(); }
-}
-async function forgotPw() {
-  const email = String((S.loginDraft || {}).email || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { S.loginErr = t('login.e.forgotEmail'); S.loginMsg = null; render(); return; }
-  try { firebase.auth().languageCode = LANG === 'zh' ? 'zh-CN' : 'en'; await firebase.auth().sendPasswordResetEmail(email); S.loginErr = null; S.loginMsg = t('login.resetSent', { e: email }); }
-  catch (e) { S.loginErr = authErr(e); S.loginMsg = null; }
-  render();
-}
-document.addEventListener('submit', e => { if (e.target.id === 'loginForm') { e.preventDefault(); emailAuth(); } });
-document.addEventListener('input', e => { const id = e.target.id; if (!S.loginDraft || !/^lg/.test(id)) return; S.loginDraft[{ lgEmail: 'email', lgPw: 'pw', lgPw2: 'pw2' }[id]] = e.target.value; });
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; schedule(); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
@@ -1063,16 +786,14 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
   subDoc('prefs/' + S.uid, d => { S.prefs = d; if (d && LANGS.includes(d.lang) && d.lang !== LANG) { LANG = d.lang; try { localStorage.setItem('pcc.lang', LANG); } catch (e) { } } clearTimeout(slowT); });
   subDoc('config/group', d => { S.group = d; });
   subDoc('config/progress', d => { S.progress = d; });
-  subDoc('config/roles', d => { S.roles = (d && d.roles) || {}; S.ownerId = (d && d.owner) || S.ownerId; if (!S.isGM && S.roles[S.uid] === 'um' && !S.isUM) { S.isUM = true; subCol('members'); subCol('reports'); } });
-  subDoc('diary/' + S.uid, d => { S.diary = d ? { [S.uid]: d } : {}; });
+  subDoc('config/roles', d => { S.roles = (d && d.roles) || {}; S.ownerId = (d && d.owner) || S.ownerId; });
   if (S.isGM) {
     S.ownerId = S.uid;
     subDoc('config/access', d => { S.access = d; });
     ['members', 'goals', 'feedback', 'activity', 'reports', 'production', 'coaching', 'rank'].forEach(subCol);
   } else {
-    const mine = n => d => { const m = Object.assign({}, S[n]); if (d) m[S.uid] = d; else delete m[S.uid]; S[n] = m; };
-    subDoc('members/' + S.uid, mine('members'));
-    for (const n of ['goals', 'feedback', 'activity', 'reports', 'production', 'coaching', 'rank']) subDoc(`${n}/${S.uid}`, mine(n));
+    subDoc('members/' + S.uid, d => { S.members = d ? { [S.uid]: d } : {}; });
+    for (const n of ['goals', 'feedback', 'activity', 'reports', 'production', 'coaching', 'rank']) subDoc(`${n}/${S.uid}`, d => { S[n] = d ? { [S.uid]: d } : {}; });
   }
   route();
 })();

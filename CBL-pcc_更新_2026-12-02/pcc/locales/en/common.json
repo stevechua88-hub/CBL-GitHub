@@ -1,0 +1,213 @@
+{
+ "appTitle": "2027 Performance Command Center",
+ "loading": "Loading…",
+ "months": [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec"
+ ],
+ "noName": "(No name yet)",
+ "roles": {
+  "gm": "GM",
+  "um": "UM",
+  "agent": "Partner"
+ },
+ "nav": {
+  "dashboard": "Dashboard",
+  "goals": "My Goals",
+  "activity": "Daily Activity",
+  "reports": "Reports",
+  "team": "Team Management",
+  "ranking": "Partner Ranking",
+  "tasks": "Reminders & Tasks",
+  "account": "Settings"
+ },
+ "timeProgress": "Time progress",
+ "alert": {
+  "good": "On track",
+  "warn": "Watch",
+  "bad": "Alert",
+  "na": "Not started"
+ },
+ "open": "Go to it",
+ "kpi": {
+  "collected": "Collected",
+  "remaining": "Remaining Target",
+  "caseCount": "Case Count",
+  "appointment": "Appointment",
+  "presentation": "Presentation",
+  "closing": "Closing",
+  "recruitment": "Recruitment",
+  "actual": "Actual Performance",
+  "annualTarget": "Annual Target",
+  "achievement": "Achievement",
+  "groupTarget": "Group Target"
+ },
+ "alerts": {
+  "title": "Performance Alert"
+ },
+ "optional": "Optional",
+ "status": {
+  "none": "Not set",
+  "draft": "Draft",
+  "submitted": "Submitted",
+  "confirmed": "Confirmed"
+ },
+ "date": "Date",
+ "note": "Note",
+ "save": "Save",
+ "total": "Total",
+ "name": "Name",
+ "role": "Role",
+ "back": "Back",
+ "joined": "Joined {d}",
+ "send": "Send",
+ "val": {
+  "positive": "Enter a number greater than 0.",
+  "number": "Enter a number of 0 or more.",
+  "integer": "Enter a whole number.",
+  "percent": "A percentage cannot be over 100.",
+  "reason": "Please give a reason for changing a submitted goal.",
+  "fix": "Some fields need fixing — see the red notes.",
+  "reportEmpty": "The report cannot be completely blank.",
+  "empty": "This cannot be blank.",
+  "actionFields": "Please fill in the action and its due date.",
+  "name": "Please enter your name.",
+  "cfg": "Check the settings: targets must be above 0, and the Watch threshold must be below the On-track threshold."
+ },
+ "msg": {
+  "saved": "Saved.",
+  "draftSaved": "Draft saved.",
+  "sent": "Sent."
+ },
+ "err": {
+  "noDbTitle": "Please sign in",
+  "noDb": "Please sign in with your Google account.",
+  "quota": "Storage is full. Please contact your GM.",
+  "denied": "You don't have permission to change this.",
+  "save": "Could not save. Please try again shortly.",
+  "revoked": "Your access has changed; the data shown may be out of date.",
+  "slow": "The database can't be reached right now; the data shown may be out of date."
+ },
+ "confirm": {
+  "title": "Please confirm",
+  "yes": "Confirm",
+  "no": "Cancel"
+ },
+ "coaching": {
+  "title": "Coaching Notes",
+  "noNotes": "No coaching notes yet.",
+  "addNote": "Add a coaching note",
+  "actionPlan": "Action Plan",
+  "action": "Action",
+  "owner": "Owner",
+  "due": "Due date",
+  "addAction": "Add action",
+  "noActions": "No action plan yet."
+ },
+ "tasks": {
+  "done": "Done",
+  "overdue": "Overdue",
+  "outstanding": "Outstanding",
+  "reopen": "Mark not done",
+  "markDone": "Mark done",
+  "lead": "Reminders stay here until you complete them or they are officially resolved.",
+  "calendar": "Calendar: upcoming deadlines",
+  "item": "Item"
+ },
+ "account": {
+  "language": "Interface language",
+  "langHelp": "Your language choice affects only you and is saved to your account; your reminders and notifications use it too.",
+  "profile": "Profile",
+  "code": "Partner code",
+  "joinDate": "Join date",
+  "joinHelp": "Used for a new partner's 14-day goal deadline",
+  "admin": "Admin settings (GM only)",
+  "year": "Year",
+  "weightsHelp": "Monthly weights: a bigger number gives that month a bigger share of the group target. All 1s means an even split.",
+  "monthlyPreview": "Monthly ANP preview:",
+  "goalDeadline": "Deadline for partners' annual goals",
+  "newAgentDays": "New partner goal deadline (days)",
+  "green": "On-track threshold (e.g. 0.9)",
+  "yellow": "Watch threshold (e.g. 0.7)",
+  "privacy": "Your notes, reflections and action plans are kept exactly as typed and never auto-translated. Only you and the GM can see your personal goals."
+ },
+ "export": {
+  "title": "Export Reports",
+  "help": "Choose the report language here; it does not depend on the language the data was entered in.",
+  "lang": "Report language",
+  "csv": "Export CSV",
+  "xlsx": "Export Excel",
+  "html": "Export print version (save as PDF)",
+  "pdfNote": "PDF: export the print version, open it in your browser, then choose Print → Save as PDF.",
+  "teamTitle": "CBL Group {y} Team Performance Report",
+  "teamFile": "CBL_Team_Performance_Report",
+  "personalTitle": "{y} Personal Goals and Performance · {name}",
+  "personalFile": "Personal_Goals",
+  "generated": "Report date: {d}",
+  "printHint": "Use your browser's Print → Save as PDF to get a PDF file.",
+  "saved": "File exported.",
+  "failed": "Export failed. Please try again."
+ },
+ "login": {
+  "lead": "Sign in with your Gmail and password.",
+  "google": "Sign in with Google",
+  "note": "The first time, a Google window opens — just choose your Gmail.",
+  "signOut": "Sign out",
+  "switch": "Sign in with another Gmail",
+  "failed": "Sign-in failed. Please try again.",
+  "notAllowedTitle": "You're not on the list yet",
+  "notAllowed": "You signed in as {e}, but this email is not on the GM's partner list yet. Send this email to your GM; once added, open the app again.",
+  "regLead": "First time: enter your Gmail (the same one you gave the GM) and choose a password of at least 6 characters.",
+  "pw": "Password",
+  "pwHelp": "At least 6 characters; numbers are fine",
+  "pw2": "Enter the password again",
+  "loginBtn": "Sign in",
+  "registerBtn": "Register and enter",
+  "firstTime": "First time? Register here",
+  "haveAccount": "Already registered? Sign in here",
+  "forgot": "Forgot password",
+  "gmNote": "GM only:",
+  "resetSent": "A password reset email has been sent to {e}. Open it and follow the link to set a new password (check Spam if you cannot find it).",
+  "e": {
+   "wrong": "Wrong Gmail or password. First time? Tap “Register” first.",
+   "exists": "This Gmail is already registered. Please sign in, or tap “Forgot password”.",
+   "weak": "The password must be at least 6 characters.",
+   "email": "Please enter a valid Gmail address.",
+   "many": "Too many attempts. Please try again in a few minutes.",
+   "disabled": "Email sign-in is not turned on yet. Please tell your GM.",
+   "network": "Network problem. Please check your connection and try again.",
+   "mismatch": "The two passwords do not match.",
+   "forgotEmail": "Enter your Gmail above first, then tap “Forgot password”."
+  }
+ },
+ "access": {
+  "title": "Partner list (who can sign in)",
+  "help": "Only Gmail addresses on this list can sign in and enter data. After adding a partner, send them the link below.",
+  "remove": "Remove",
+  "none": "The list is empty.",
+  "add": "Partner's Gmail",
+  "addBtn": "Add to list",
+  "bad": "Please enter a valid email address.",
+  "added": "Added {e}",
+  "rmAsk": "Remove {e} from the list? They won't be able to sign in, but their past data is kept.",
+  "link": "App link:"
+ },
+ "install": {
+  "title": "Install on your phone",
+  "help": "Once installed, a CBL icon appears on your home screen and opens like a normal app.",
+  "btn": "Install app",
+  "ios": "iPhone: open this link in Safari, tap Share → Add to Home Screen.",
+  "android": "Android: open in Chrome, tap ⋮ at the top right → Install app or Add to Home screen.",
+  "done": "Installed."
+ }
+}

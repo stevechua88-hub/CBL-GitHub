@@ -1,5 +1,5 @@
 // Network first, so partners always get the newest version; cached copy only when offline.
-const CACHE = 'cbl-pcc-v2';
+const CACHE = 'cbl-pcc-v1';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

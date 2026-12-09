@@ -20,7 +20,7 @@
   "overdueTitle": "Weekly Report Overdue",
   "overdueBody": "Your Weekly Performance Report has not been submitted. Please complete and submit your Weekly Report immediately. Reminders will continue until the report is submitted or officially resolved.",
   "dueTitle": "This week's report is due soon",
-  "dueBody": "Your weekly report is due this Sunday at 11:59 pm."
+  "dueBody": "The Weekly Report is due on Sunday night. Remember to submit it."
  },
  "monthly": {
   "overdueTitle": "Monthly Report Overdue",

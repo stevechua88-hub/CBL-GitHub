@@ -1,0 +1,47 @@
+{
+ "profile": {
+  "title": "Please complete your profile",
+  "body": "Add your name and partner code so your GM can see you in the team."
+ },
+ "goal": {
+  "title": "Set your {y} goals",
+  "body": "You have not submitted your {y} personal goals. Your goals are yours to set — please complete and submit them by {date}.",
+  "late": "Your {y} personal goals are overdue (deadline {date}). Please complete and submit them immediately. Reminders will continue until they are submitted."
+ },
+ "feedback": {
+  "title": "Your GM commented on your goals",
+  "body": "Read the feedback and decide whether to adjust your goals."
+ },
+ "activity": {
+  "title": "Today's activity is not logged yet",
+  "body": "Take a minute to log today's appointments, presentations and closings."
+ },
+ "weekly": {
+  "overdueTitle": "Weekly Report Overdue",
+  "overdueBody": "Your Weekly Performance Report has not been submitted. Please complete and submit your Weekly Report immediately. Reminders will continue until the report is submitted or officially resolved.",
+  "dueTitle": "This week's report is due soon",
+  "dueBody": "The Weekly Report is due on Sunday night. Remember to submit it."
+ },
+ "monthly": {
+  "overdueTitle": "Monthly Report Overdue",
+  "overdueBody": "Your {month} Monthly Report has not been submitted. Please complete it immediately.",
+  "dueTitle": "Monthly Report due soon",
+  "dueBody": "Please submit your {month} Monthly Report by the 3rd of this month."
+ },
+ "action": {
+  "overdueTitle": "Action plan overdue",
+  "dueTitle": "Action plan due soon",
+  "body": "{text} (due {date})"
+ },
+ "gm": {
+  "notSubmittedTitle": "Partners have not submitted goals",
+  "notSubmittedBody": "{n} partners have not submitted their annual goals.",
+  "redTitle": "Red alerts",
+  "redBody": "{n} partners are behind their own goals. Please arrange coaching."
+ },
+ "cal": {
+  "goal": "Submit annual personal goals",
+  "weekly": "Weekly Report due",
+  "monthly": "{month} Monthly Report due"
+ }
+}
