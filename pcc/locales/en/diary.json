@@ -1,0 +1,255 @@
+{
+ "title": "Appointment Diary",
+ "lead": "Record every appointment, service visit and follow-up. Write the result right after each meeting and set a follow-up date.",
+ "prevWeek": "Previous week",
+ "nextWeek": "Next week",
+ "today": "Today",
+ "todayIs": "Today",
+ "new": "New appointment",
+ "newTitle": "New appointment",
+ "editTitle": "Edit record",
+ "wd": [
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun"
+ ],
+ "allDay": "All day",
+ "followUp": "Follow-up",
+ "emptyDay": "No appointments this day yet. Tap “+ New appointment” to start.",
+ "edit": "Edit",
+ "addCal": "Add to phone calendar",
+ "delete": "Delete",
+ "delAsk": "Delete this record?",
+ "needDate": "Please choose a date.",
+ "fuLine": "Follow up: {d}",
+ "fuDone": "Followed up",
+ "fuTitle": "Follow-ups due",
+ "fuLate": "Overdue",
+ "fuToday": "Today",
+ "fuSoon": "Next 7 days",
+ "fuNone": "No follow-ups due. Well done!",
+ "weekCount": "This week in your diary",
+ "cnt": {
+  "meet": "Meetings",
+  "closed": "Closed",
+  "recruit": "Recruit interviews",
+  "service": "Client service"
+ },
+ "allTitle": "All records",
+ "search": "Search name, phone or notes",
+ "noMatch": "No matching records.",
+ "noRecords": "No records yet.",
+ "q1": "Tomorrow",
+ "q3": "In 3 days",
+ "q7": "In 1 week",
+ "q30": "In 1 month",
+ "q0": "No follow-up",
+ "f": {
+  "name": "Client name",
+  "phone": "Phone",
+  "type": "Type",
+  "time": "Time",
+  "place": "Place",
+  "note": "Notes / needs",
+  "status": "Result",
+  "fu": "Follow-up date",
+  "fuNote": "Follow up on"
+ },
+ "type": {
+  "meet": "Appointment",
+  "service": "Policy service",
+  "claim": "Claim service",
+  "recruit": "Recruit interview",
+  "other": "Other"
+ },
+ "status": {
+  "pending": "Not yet met",
+  "met": "Met",
+  "closed": "Closed",
+  "moved": "Rescheduled",
+  "cancel": "Cancelled"
+ },
+ "remTitle": "Clients to follow up",
+ "remBody": "{n} follow-ups are due today or overdue.",
+ "wr": {
+  "anp": "ANP this week",
+  "collected": "Collected this week",
+  "cases": "Cases",
+  "meet": "Meetings",
+  "newNames": "New names",
+  "recruit": "Recruit interviews",
+  "wins": "What I learned this week",
+  "next": "Plan for next week",
+  "help": "Help I need from my leader",
+  "issues": "Problems faced",
+  "dueLine": "Due: {d} (Sunday) 11:59 pm",
+  "fromDiary": "Diary shows: {n}",
+  "needAll": "Please fill in all 6 numbers (enter 0 if none) and “Plan for next week”."
+ },
+ "tr": {
+  "title": "Team Weekly Reports",
+  "lead": "Partners submit their own results every week. Due Sunday 11:59 pm; later submissions are marked “Late”.",
+  "doneN": "{n} of {all} submitted",
+  "due": "Due {d}, 11:59 pm",
+  "late": "Late",
+  "details": "Learnings, plans and help needed",
+  "needsHelp": "Needs help",
+  "remTitle": "Missing weekly reports",
+  "remBody": "{n} partners have not submitted last week's report."
+ },
+ "lock": {
+  "title": "Changing a locked target",
+  "rule": "Your target is locked. To change it, first discuss it with your leader at the quarterly review, then request the change here for GM approval.",
+  "preYear": "This year has not started yet, so you can request a change.",
+  "yearOver": "This year is over; the target can no longer be changed.",
+  "open": "This is the quarterly review period (month {m}); you can request a change.",
+  "next": "Next chance to request a change: during month {m} (after the quarterly review).",
+  "closed": "The last review period this year (October) has passed; the target can no longer be changed.",
+  "boss": "Leader at the review",
+  "reviewDate": "Review date",
+  "send": "Send change request to GM",
+  "needFields": "Please enter your leader's name and the reason.",
+  "sent": "Request sent. Waiting for GM approval.",
+  "pending": "Your change request from {d} is waiting for GM approval:",
+  "rejected": "The GM did not approve your last change request.",
+  "saveWeekly": "Save weekly activity settings",
+  "submitLock": "Submit and lock target",
+  "beforeLock": "Once submitted, your target is locked and you cannot change it yourself. Changes can only be requested in April, July or October after the review, and need GM approval.",
+  "lockAsk": "Lock this target? ANP {anp}, Collected {col}. You will not be able to change it yourself.",
+  "lockedMsg": "Target locked.",
+  "gmTitle": "Target change request",
+  "gmLine": "Requested after a review with {boss} on {d}",
+  "now": "Current",
+  "newV": "Requested",
+  "gmNote": "Note to partner (optional)",
+  "approve": "Approve change",
+  "reject": "Do not approve",
+  "approveAsk": "Approve {n}'s target change?",
+  "rejectAsk": "Decline {n}'s target change?",
+  "approved": "Approved. The target has been updated.",
+  "rejectedMsg": "Declined.",
+  "gmRemTitle": "Target change requests",
+  "gmRemBody": "{n} partners asked to change their target and are waiting for your approval.",
+  "resultTitle": "Your target change request has a result",
+  "approvedBody": "The GM approved your target change.",
+  "rejectedBody": "The GM did not approve your target change. Please see the note."
+ },
+ "power": {
+  "title": "High-Performance Guide",
+  "lead": "Read a little every day: mindset, activity, scripts and career path.",
+  "sections": [
+   {
+    "h": "Mindset and habits",
+    "blocks": [
+     {
+      "h": "Five mindsets",
+      "ol": [
+       "An appointment not written down never happened. Put every meeting and promise in your diary.",
+       "A “no” is about timing, not about you. Today's no can be next season's client.",
+       "Service goes further than selling. Referrals come from what you do after the sale.",
+       "Activity drives results. Moods change; numbers don't lie.",
+       "Grow a little every day. Clients buy your expertise and trust."
+      ]
+     },
+     {
+      "h": "Daily habits",
+      "ul": [
+       "Morning: open your diary and write the 3 people you must see today.",
+       "Daytime: make your calls and WhatsApps first, then everything else.",
+       "After each meeting: record the result and set a follow-up date.",
+       "Evening: review three things — who did I see, who will I see tomorrow, who needs a follow-up?",
+       "Sunday night: submit your weekly report and plan next week."
+      ]
+     }
+    ]
+   },
+   {
+    "h": "Daily and weekly activity",
+    "blocks": [
+     {
+      "h": "Suggested daily rhythm",
+      "ul": [
+       "Contact 5 people (call / WhatsApp)",
+       "Book 2 appointments",
+       "Hold 2 meetings",
+       "Finish all of today's follow-ups"
+      ],
+      "p": "These are reference numbers. Set your own weekly activity targets in “My Goals”."
+     }
+    ]
+   },
+   {
+    "h": "Sales process and scripts",
+    "blocks": [
+     {
+      "h": "Eight-step sales process",
+      "ol": [
+       "Build your list",
+       "Book by phone / WhatsApp",
+       "First meeting: understand needs",
+       "Policy review and proposal",
+       "Handle objections",
+       "Close",
+       "Deliver the policy and serve",
+       "Ask for referrals"
+      ]
+     },
+     {
+      "say": "Booking (give two choices)",
+      "text": "“How have you been? I'm helping friends check their family protection for gaps. Can I have 20 minutes over coffee — Wednesday evening or Saturday morning?”"
+     },
+     {
+      "say": "“I already have insurance”",
+      "text": "“Great, that means you value protection. Many people aren't sure what they're covered for. Let me do a free policy review to check for gaps, okay?”"
+     },
+     {
+      "say": "“I have no money now”",
+      "text": "“I understand — that's why every ringgit should go to the right place. Let's look at your budget and start with the basics.”"
+     },
+     {
+      "say": "“Let me think about it”",
+      "text": "“Of course. Is it mainly the premium, the coverage, or your family's views? I'll prepare the right information for you.”"
+     },
+     {
+      "say": "Asking for referrals",
+      "text": "“Do you have two friends who just got married, had a baby or bought a house? I'd like to help check their protection too.”"
+     }
+    ]
+   },
+   {
+    "h": "Recruiting and career path",
+    "blocks": [
+     {
+      "h": "Five recruiting steps",
+      "ol": [
+       "List people who want more income, a career change, or have drive",
+       "Invite only — let your leader do the presentation",
+       "Career sharing session",
+       "Interview and selection (the CFG career test can help)",
+       "Sign up and start training"
+      ]
+     },
+     {
+      "say": "Recruiting invitation",
+      "text": "“Our team is looking for partners who want to earn more, and you can start part-time. Come to a 30-minute career sharing — no pressure if it's not for you.”"
+     },
+     {
+      "h": "Career path — Chua Boon Long as an example",
+      "ul": [
+       "2005　Joined part-time",
+       "2007　Went full-time",
+       "2008　Career Agent",
+       "2018　Unit Manager",
+       "2026　Group Manager"
+      ],
+      "p": "Promotion criteria follow the latest Great Eastern / Super Group rules."
+     }
+    ]
+   }
+  ]
+ }
+}

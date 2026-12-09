@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function isGM() { return signedIn() && request.auth.token.email_verified == true && email() == 'stevechua88@gmail.com'; }
+    function listed() { return signedIn() && request.auth.token.email != null && exists(/databases/$(database)/documents/config/access) && email() in get(/databases/$(database)/documents/config/access).data.emails; }
+    function member() { return isGM() || listed(); }
+    function self(uid) { return member() && request.auth.uid == uid; }
+    // UM = a listed partner whom the GM marked as "um" in config/roles.
+    function isUM() { return listed() && exists(/databases/$(database)/documents/config/roles) && get(/databases/$(database)/documents/config/roles).data.roles.get(request.auth.uid, '') == 'um'; }
+
+    // Group target, progress, roles: everyone on the list reads; only the GM writes.
+    match /config/{doc} {
+      allow read: if (doc == 'access' && isGM()) || (doc != 'access' && member());
+      allow write: if isGM();
+    }
+    // Profile: own; GM and UM read (names for the team weekly report); GM can tidy.
+    match /members/{uid} {
+      allow read: if self(uid) || isGM() || isUM();
+      allow write: if self(uid) || isGM();
+    }
+    // Goals: the partner sets them. Once locked ("confirmed"), the partner may only change
+    // the weekly-activity settings and send a change request. Only the GM can change the
+    // locked numbers (by approving a request).
+    match /goals/{uid} {
+      allow read: if self(uid) || isGM();
+      allow write: if isGM() || (self(uid) && (resource == null || resource.data.get('status', '') != 'confirmed'
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['changeReq', 'why', 'weekly', 'avgCase', 'presToClose', 'apptToPres', 'updatedAt'])));
+    }
+    // Daily activity: only the partner writes their own. GM reads.
+    match /activity/{uid} { allow read: if self(uid) || isGM(); allow write: if self(uid); }
+    // Weekly / monthly reports: the partner writes their own; GM and UM read everyone's.
+    match /reports/{uid} { allow read: if self(uid) || isGM() || isUM(); allow write: if self(uid); }
+    // Appointment diary (client names and phones): private to the partner.
+    match /diary/{uid} { allow read, write: if self(uid); }
+    // GM feedback: GM writes; partner may only mark it read.
+    match /feedback/{uid} {
+      allow read: if self(uid) || isGM();
+      allow write: if isGM() || (self(uid) && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['lastReadAt']));
+    }
+    // Coaching: GM writes; partner may only tick action items.
+    match /coaching/{uid} {
+      allow read: if self(uid) || isGM();
+      allow write: if isGM() || (self(uid) && resource != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['actions']));
+    }
+    // DCMS production and ranks: GM writes; partner reads own.
+    match /production/{uid} { allow read: if self(uid) || isGM(); allow write: if isGM(); }
+    match /rank/{uid} { allow read: if self(uid) || isGM(); allow write: if isGM(); }
+    // Personal language preference.
+    match /prefs/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
+  }
+}

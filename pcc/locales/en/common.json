@@ -29,7 +29,10 @@
   "team": "Team Management",
   "ranking": "Partner Ranking",
   "tasks": "Reminders & Tasks",
-  "account": "Settings"
+  "account": "Settings",
+  "diary": "Diary",
+  "teamrep": "Team Reports",
+  "power": "Performance Guide"
  },
  "timeProgress": "Time progress",
  "alert": {
@@ -60,7 +63,7 @@
   "none": "Not set",
   "draft": "Draft",
   "submitted": "Submitted",
-  "confirmed": "Confirmed"
+  "confirmed": "Locked"
  },
  "date": "Date",
  "note": "Note",
@@ -159,14 +162,36 @@
   "failed": "Export failed. Please try again."
  },
  "login": {
-  "lead": "Sign in with your Google account (Gmail). Only partners the GM has added to the list can use the app.",
+  "lead": "Sign in with your Gmail and password.",
   "google": "Sign in with Google",
   "note": "The first time, a Google window opens — just choose your Gmail.",
   "signOut": "Sign out",
   "switch": "Sign in with another Gmail",
   "failed": "Sign-in failed. Please try again.",
   "notAllowedTitle": "You're not on the list yet",
-  "notAllowed": "You signed in as {e}, but this email is not on the GM's partner list yet. Send this email to your GM; once added, open the app again."
+  "notAllowed": "You signed in as {e}, but this email is not on the GM's partner list yet. Send this email to your GM; once added, open the app again.",
+  "regLead": "First time: enter your Gmail (the same one you gave the GM) and choose a password of at least 6 characters.",
+  "pw": "Password",
+  "pwHelp": "At least 6 characters; numbers are fine",
+  "pw2": "Enter the password again",
+  "loginBtn": "Sign in",
+  "registerBtn": "Register and enter",
+  "firstTime": "First time? Register here",
+  "haveAccount": "Already registered? Sign in here",
+  "forgot": "Forgot password",
+  "gmNote": "GM only:",
+  "resetSent": "A password reset email has been sent to {e}. Open it and follow the link to set a new password (check Spam if you cannot find it).",
+  "e": {
+   "wrong": "Wrong Gmail or password. First time? Tap “Register” first.",
+   "exists": "This Gmail is already registered. Please sign in, or tap “Forgot password”.",
+   "weak": "The password must be at least 6 characters.",
+   "email": "Please enter a valid Gmail address.",
+   "many": "Too many attempts. Please try again in a few minutes.",
+   "disabled": "Email sign-in is not turned on yet. Please tell your GM.",
+   "network": "Network problem. Please check your connection and try again.",
+   "mismatch": "The two passwords do not match.",
+   "forgotEmail": "Enter your Gmail above first, then tap “Forgot password”."
+  }
  },
  "access": {
   "title": "Partner list (who can sign in)",

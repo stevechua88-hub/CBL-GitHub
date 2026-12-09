@@ -29,7 +29,10 @@
   "team": "团队管理",
   "ranking": "伙伴排名",
   "tasks": "提醒与任务",
-  "account": "设置"
+  "account": "设置",
+  "diary": "预约日记",
+  "teamrep": "团队周报",
+  "power": "高效能量"
  },
  "timeProgress": "时间进度",
  "alert": {
@@ -60,7 +63,7 @@
   "none": "未设定",
   "draft": "草稿",
   "submitted": "已提交",
-  "confirmed": "已确认"
+  "confirmed": "已锁定"
  },
  "date": "日期",
  "note": "备注",
@@ -159,14 +162,36 @@
   "failed": "导出失败，请再试一次。"
  },
  "login": {
-  "lead": "请用你的 Google 账号（Gmail）登录。只有 GM 加入名单的伙伴才能使用。",
+  "lead": "用你的 Gmail 和密码登录。",
   "google": "用 Google 登录",
   "note": "第一次登录会弹出 Google 窗口，选你的 Gmail 就可以。",
   "signOut": "登出",
   "switch": "换另一个 Gmail 登录",
   "failed": "登录失败，请再试一次。",
   "notAllowedTitle": "你还没被加入名单",
-  "notAllowed": "你用 {e} 登录，但这个电邮还不在 GM 的伙伴名单里。请把这个电邮告诉 GM，GM 加入后重新打开就可以用。"
+  "notAllowed": "你用 {e} 登录，但这个电邮还不在 GM 的伙伴名单里。请把这个电邮告诉 GM，GM 加入后重新打开就可以用。",
+  "regLead": "第一次使用：填你的 Gmail（要和你给 GM 的一样），再自己设一个至少 6 位数的密码。",
+  "pw": "密码",
+  "pwHelp": "至少 6 位，可以用数字",
+  "pw2": "再输入一次密码",
+  "loginBtn": "登录",
+  "registerBtn": "注册并进入",
+  "firstTime": "第一次使用？按这里注册",
+  "haveAccount": "已经注册过？按这里登录",
+  "forgot": "忘记密码",
+  "gmNote": "GM 专用：",
+  "resetSent": "重设密码的电邮已寄到 {e}，请打开电邮按链接设新密码（找不到请看垃圾邮件）。",
+  "e": {
+   "wrong": "Gmail 或密码不对。第一次使用请先按“注册”。",
+   "exists": "这个 Gmail 已经注册过，请直接登录；忘了密码可以按“忘记密码”。",
+   "weak": "密码至少要 6 位。",
+   "email": "请填写正确的 Gmail 地址。",
+   "many": "试太多次了，请过几分钟再试。",
+   "disabled": "电邮登录还没开启，请通知 GM。",
+   "network": "网络有问题，请检查网络后再试。",
+   "mismatch": "两次输入的密码不一样。",
+   "forgotEmail": "请先在上面填你的 Gmail，再按“忘记密码”。"
+  }
  },
  "access": {
   "title": "伙伴名单（谁可以登录）",
