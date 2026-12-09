@@ -1,0 +1,16 @@
+{
+  "name": "DHG 高效能量日记",
+  "short_name": "DHG 高效能量",
+  "description": "预约、跟进、业绩目标与每周汇报",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a7f7a",
+  "theme_color": "#0a7f7a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

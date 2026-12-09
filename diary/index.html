@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0a7f7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DHG 高效能量">
+<title>DHG 高效能量日记</title>
+<meta name="claude:search" content="A mobile planner for insurance agents: a weekly calendar for client appointments, service visits and recruiting interviews, with follow-up dates and reminders. Agents add records, see what is due, add events to their phone calendar, and read a built-in handbook on mindset, weekly activity goals, sales scripts and career path. Looks like a ring-bound desk diary on grid paper in teal and coral. Also called an agent diary or appointment book.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, practical, a coach's diary — encouraging, never loud.
+   IDEA: a ring-bound weekly desk planner on grid paper that an agent carries every day.
+   PICTURE: the week strip with huge date numerals and the day's schedule with hanging times.
+   COLOUR and TYPE: teal #0a7f7a dominant, coral #ff6b57 accent, white grid paper; Noto Sans SC 900 numerals.
+   LAYOUT: one phone column, week strip on top, schedule below, tab bar fixed at bottom, add button floating. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f6,#0d1716);--paper:light-dark(#ffffff,#14211f);--ink:light-dark(#14201f,#e8f1ef);--mute:light-dark(#5d6d6b,#93a6a3);--line:light-dark(#e3ebe9,#22302e);--teal:light-dark(#0a7f7a,#3cc2b8);--tealbg:light-dark(#dcf2ef,#163a37);--coral:light-dark(#e8503e,#ff7b69);--coralbg:light-dark(#ffe6e1,#3d1f1b);--ok:light-dark(#1d8a4a,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+.h2{font-size:22px;font-weight:900;margin:22px 0 10px;line-height:1.2}
+.btn{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:8px 14px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.p{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.c{background:var(--coral);border-color:var(--coral);color:#fff}
+.sm{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--teal);color:#fff;padding:14px 0 18px;background-image:radial-gradient(circle at 92% -20%,rgba(255,255,255,.18) 0 120px,transparent 121px)}
+.top .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-weight:900;font-size:18px;letter-spacing:.02em}
+.sync{font-size:12px;opacity:.85}
+.mon{display:flex;align-items:baseline;gap:10px;margin-top:10px}
+.mon b{font-size:44px;font-weight:900;line-height:1}
+.mon span{font-size:16px;opacity:.9}
+.nav{display:flex;gap:6px}
+.nav button{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-weight:700}
+</style>
+<header class="top">
+ <div class="wrap">
+  <div class="row"><div class="brand">DHG 高效能量日记</div><div class="sync" id="sync">本机保存</div></div>
+  <div class="row">
+   <div class="mon"><b id="monN">12</b><span id="monT">12/2026 · 第 50 周</span></div>
+   <div class="nav"><button id="prev" aria-label="上一周">‹</button><button id="today">今天</button><button id="next" aria-label="下一周">›</button></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.rings{display:flex;justify-content:space-around;max-width:720px;margin:-9px auto 0;padding:0 30px;position:relative;z-index:2}
+.rings i{width:12px;height:22px;border-radius:7px;background:linear-gradient(90deg,#9aa7a5,#eef2f1 45%,#8d9b99);box-shadow:0 2px 2px rgba(0,0,0,.2)}
+.planner{background:var(--paper);border-radius:0 0 22px 22px;margin-top:-10px;padding:20px 0 14px;box-shadow:0 8px 24px rgba(10,60,57,.08);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:22px 22px;background-position:-1px -1px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.day{border:0;background:var(--paper);border-radius:14px;padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:inset 0 0 0 1.5px var(--line);min-height:84px}
+.day small{font-size:13px;color:var(--mute);font-weight:700}
+.day b{font-size:clamp(22px,6.5vw,32px);font-weight:900;line-height:1.15}
+.day .dots{display:flex;gap:3px;height:8px}
+.day .dots i{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.day .dots i.f{background:var(--coral)}
+.day.on{background:var(--teal);color:#fff;box-shadow:none}
+.day.on small{color:#e6fffb}.day.on .dots i{background:#fff}
+.day.td b{color:var(--coral)}.day.on.td b{color:#fff;text-decoration:underline 3px var(--coral);text-underline-offset:4px}
+.dayhead{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;gap:8px}
+.dayhead h3{margin:0;font-size:20px;font-weight:900}
+.sched{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.sched .t{font-size:24px;font-weight:900;color:var(--teal);line-height:1.1;white-space:nowrap}
+.card{background:var(--paper);border-radius:14px;border:1.5px solid var(--line);padding:10px 12px;text-align:start;width:100%;display:block}
+.card .n{font-weight:700;font-size:17px}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:1px 9px;margin-inline-end:6px;background:var(--tealbg);color:var(--teal);white-space:nowrap}
+.tag.cor{background:var(--coralbg);color:var(--coral)}
+.tag.ok{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ok);color:var(--ok)}
+.empty{padding:22px 4px;color:var(--mute);text-align:center}
+</style>
+<div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<main>
+<section id="v-week" class="view">
+ <div class="planner"><div class="wrap">
+  <div class="week" id="week"></div>
+  <div class="dayhead"><h3 id="dayT">今天</h3><button class="btn p" data-add>＋ 新增预约</button></div>
+  <ul class="sched" id="sched"></ul>
+ </div></div>
+ <div class="wrap">
+  <h2 class="h2">本周活动量</h2>
+  <div id="meters"></div>
+  <p id="money" class="note"></p>
+  <p class="sm">目标可以在「高效能量 → 活动量与目标」里修改。</p>
+ </div>
+</section>
+
+<style>
+.meter{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.2em;align-items:center;gap:10px;margin:10px 0}
+.meter .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--teal);border-radius:7px;transition:width .5s}
+.meter .bar i.done{background:var(--ok)}
+.meter b{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fu{display:flex;flex-direction:column;gap:10px}
+.fu .card{border-inline-start:5px solid var(--teal)}
+.fu .card.late{border-inline-start-color:var(--coral)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acts .btn{min-height:40px;font-size:14px;padding:6px 11px}
+.search{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);padding:10px 14px;font-size:16px}
+</style>
+<section id="v-fu" class="view" hidden>
+ <div class="wrap">
+  <h2 class="h2">待跟进</h2>
+  <p class="sm">见完客户后记得设「跟进日期」，到期的会出现在这里。按「加入手机日历」，手机到时会提醒你。</p>
+  <div id="fuList" class="fu"></div>
+ </div>
+</section>
+
+<section id="v-all" class="view" hidden>
+ <div class="wrap">
+  <h2 class="h2">全部记录</h2>
+  <input class="search" id="q" type="search" placeholder="搜索客户姓名、电话、备注…" aria-label="搜索">
+  <ul class="sched" id="allList" style="margin-top:8px"></ul>
+ </div>
+</section>
+
+<style>
+.tgHero{background:var(--teal);color:#fff;border-radius:20px;padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.tgHero div{display:flex;flex-direction:column}
+.tgHero small{font-size:13px;opacity:.85;font-weight:700}
+.tgHero b{font-size:clamp(22px,6.4vw,32px);font-weight:900;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tgHero .pct{font-size:13px;opacity:.9}
+.lockline{display:flex;align-items:center;gap:8px;margin:12px 0;font-weight:700;flex-wrap:wrap}
+.lockline .tag{font-size:14px}
+.qt{width:100%;border-collapse:collapse;background:var(--paper);border-radius:14px;overflow:hidden;font-size:15px}
+.qt th,.qt td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qt th:first-child,.qt td:first-child{text-align:start;font-weight:700}
+.qt thead th{font-size:13px;color:var(--mute)}
+.qt input{width:100%;min-height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:6px 8px;font-size:16px;text-align:end}
+.qt input:disabled{border-color:transparent;background:transparent;color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
+.qt tr.past td{color:var(--mute)}
+.qt tfoot td{font-weight:900;border-bottom:0}
+.hist{list-style:none;padding:0;margin:0}
+.hist li{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.ysel{display:flex;gap:6px;flex-wrap:wrap}
+.ysel button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:6px 14px;font-weight:700}
+.ysel button.on{background:var(--coral);border-color:var(--coral);color:#fff}
+</style>
+<section id="v-tg" class="view" hidden>
+ <div class="wrap">
+  <h2 class="h2">业绩目标</h2>
+  <div class="ysel" id="ysel"></div>
+  <div id="tgBody"></div>
+ </div>
+</section>
+
+<style>
+.seg{display:flex;gap:6px;margin:6px 0 4px;flex-wrap:wrap}
+.seg[hidden]{display:none}
+.seg button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:6px 14px;font-weight:700}
+.seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.wrg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wrg label{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+.wrg label small{font-weight:400;color:var(--mute);font-size:12.5px;min-height:1.2em}
+.wrg input,.repf input,.repf select,.repf textarea{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:8px 12px;font-size:16px;width:100%}
+.wrg input{text-align:end;font-variant-numeric:tabular-nums}
+.repf label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;margin:10px 0}
+.due{background:var(--coralbg);color:var(--coral);border-radius:12px;padding:8px 12px;font-weight:700;margin:10px 0}
+.tt{width:100%;border-collapse:collapse;font-size:14px;background:var(--paper)}
+.tt th,.tt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tt th:first-child,.tt td:first-child{text-align:start;white-space:normal}
+.tt thead th{font-size:12.5px;color:var(--mute)}
+.tt tfoot td{font-weight:900}
+.scroll{overflow-x:auto;max-width:100%}
+.tabs .badge[hidden]{display:none}
+.note{background:var(--tealbg);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+</style>
+<section id="v-rep" class="view" hidden>
+ <div class="wrap">
+  <h2 class="h2">每周业绩汇报</h2>
+  <p class="sm" id="waNote" hidden>填好后按「用 WhatsApp 发送周报」，会打开 WhatsApp 并帮你写好内容，按发送就交给主管了。</p>
+  <div class="seg" id="repSeg" hidden><button data-rs="me" class="on">我的周报</button><button data-rs="team">团队周报</button></div>
+  <div id="repBody"></div>
+ </div>
+</section>
+
+<style>
+.acc{border-radius:18px;background:var(--paper);border:1.5px solid var(--line);margin:12px 0;overflow:hidden}
+.acc summary{list-style:none;padding:16px;display:flex;align-items:center;gap:12px;font-weight:900;font-size:18px;cursor:pointer;min-height:56px}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary .no{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--tealbg);color:var(--teal);flex:none;font-size:18px}
+.acc[open] summary .no{background:var(--teal);color:#fff}
+.acc .in{padding:0 16px 16px}
+.acc h4{margin:16px 0 6px;font-size:16px;color:var(--teal)}
+.acc ol,.acc ul{margin:0;padding-inline-start:1.3em}
+.acc li{margin:5px 0}
+.say{background:var(--tealbg);border-radius:12px;padding:10px 12px;margin:8px 0}
+.say b{display:block;font-size:14px;color:var(--coral)}
+.path{list-style:none;padding:0!important;border-inline-start:3px solid var(--teal);margin-inline-start:8px!important}
+.path li{position:relative;padding:4px 0 10px 18px}
+.path li::before{content:"";position:absolute;inset-inline-start:-9px;top:10px;width:15px;height:15px;border-radius:50%;background:var(--paper);border:3px solid var(--teal)}
+.path li:last-child::before{background:var(--coral);border-color:var(--coral)}
+.path .y{font-weight:900;font-size:18px;white-space:nowrap}
+.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.goals label{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+.goals input,.fld input,.fld select,.fld textarea{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:8px 12px;font-size:16px;width:100%}
+</style>
+<section id="v-book" class="view" hidden>
+ <div class="wrap">
+  <h2 class="h2">高效能量</h2>
+  <details class="acc" open><summary><span class="no">1</span>成功心态与习惯</summary><div class="in">
+   <h4>五个心态</h4>
+   <ol>
+    <li><b>没记录的预约，等于没发生。</b>每一次见面、每一个承诺都写进日记。</li>
+    <li><b>拒绝针对的是时机，不是你。</b>今天说不，半年后可能就是你的客户。</li>
+    <li><b>服务比销售走得更远。</b>转介绍来自你签单之后做的事。</li>
+    <li><b>活动量决定结果。</b>心情会起伏，数字不会骗人。</li>
+    <li><b>专业每天进步一点。</b>客户买的是你的专业和信任。</li>
+   </ol>
+   <h4>每日习惯</h4>
+   <ul>
+    <li>早上：打开日记，写下今天一定要见的 3 个人。</li>
+    <li>白天：先打电话 / WhatsApp，再做其他事。</li>
+    <li>见完客户：马上记录结果，并设好跟进日期。</li>
+    <li>晚上：复盘三件事——今天见了谁？明天见谁？谁要跟进？</li>
+    <li>每周一：看「本周活动量」，订下这周的目标。</li>
+   </ul>
+  </div></details>
+
+  <details class="acc"><summary><span class="no">2</span>每日 / 每周活动量与目标</summary><div class="in">
+   <p>设定你自己的每周目标，「本周」页面会根据你的记录自动计算进度。</p>
+   <div class="goals" id="goals"></div>
+   <h4>建议的每日节奏</h4>
+   <ul><li>联系 5 位（电话 / WhatsApp）</li><li>约到 2 位</li><li>见面 2 次</li><li>完成当天所有跟进</li></ul>
+   <p class="sm">以上是参考数字，按你自己的情况调整。</p>
+  </div></details>
+
+  <details class="acc"><summary><span class="no">3</span>销售流程与话术</summary><div class="in">
+   <h4>八步销售流程</h4>
+   <ol><li>整理名单</li><li>电话 / WhatsApp 约见</li><li>初次面谈，了解需求</li><li>保单检查与方案说明</li><li>处理异议</li><li>成交签单</li><li>递交保单，做好服务</li><li>要求转介绍</li></ol>
+   <h4>常用话术</h4>
+   <div class="say"><b>约见（二选一）</b>「最近好吗？我现在帮朋友做家庭保障检查，看看保单有没有漏洞。想约你 20 分钟喝杯咖啡，星期三晚上还是星期六早上方便？」</div>
+   <div class="say"><b>「我已经有保险了」</b>「很好，说明你有保障观念。很多人买了却不清楚保了什么，我免费帮你整理一份保单分析，看看有没有缺口，好吗？」</div>
+   <div class="say"><b>「现在没钱」</b>「明白，所以更要把每一块钱用对地方。我们先看预算，从最基本的保障开始。」</div>
+   <div class="say"><b>「我考虑看看」</b>「当然。方便告诉我，主要是考虑保费、保障内容，还是家人意见？我好准备资料给你。」</div>
+   <div class="say"><b>要求转介绍</b>「你身边有没有两位朋友，刚结婚、刚生孩子或者刚买房？我也想帮他们检查一下保障。」</div>
+  </div></details>
+
+  <details class="acc"><summary><span class="no">4</span>增员与晋升路线</summary><div class="in">
+   <h4>增员五步</h4>
+   <ol><li>列名单：想增加收入、想转工、有冲劲的人</li><li>邀约：只负责邀请，讲解交给主管</li><li>职业分享会</li><li>面谈与甄选（可用 CFG 职业测评）</li><li>签约入职，开始培训</li></ol>
+   <div class="say"><b>增员邀约</b>「我们团队在找想增加收入的伙伴，可以从兼职开始。约你来听一场 30 分钟的职业分享，听了觉得不适合也没关系。」</div>
+   <h4>晋升路线——以 Chua Boon Long 为例</h4>
+   <ul class="path">
+    <li><span class="y">2005</span>　兼职入行</li>
+    <li><span class="y">2007</span>　转全职</li>
+    <li><span class="y">2008</span>　Career Agent</li>
+    <li><span class="y">2018</span>　Unit Manager</li>
+    <li><span class="y">2026</span>　Group Manager</li>
+   </ul>
+   <p class="sm">各级晋升条件以 Great Eastern / Super Group 最新规定为准。</p>
+  </div></details>
+
+  <details class="acc"><summary><span class="no">⇅</span>备份 / 还原资料</summary><div class="in">
+   <p>换手机或清除浏览器前，先复制备份码，存到 WhatsApp「给自己」或记事本。</p>
+   <div class="acts"><button class="btn p" id="bkCopy">复制备份码</button></div>
+   <div class="fld" style="margin-top:12px"><textarea id="bkIn" rows="3" placeholder="把备份码贴在这里" aria-label="备份码"></textarea></div>
+   <div class="acts"><button class="btn" id="bkRestore">还原资料</button></div>
+   <p class="sm" id="bkMsg"></p>
+  </div></details>
+ </div>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;inset-inline:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.tabs button{border:0;background:none;min-height:60px;font-size:12px;white-space:nowrap;font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:var(--teal)}
+.tabs .badge{position:absolute;top:6px;inset-inline-start:calc(50% + 6px);background:var(--coral);color:#fff;border-radius:999px;font-size:12px;min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center}
+.fab{position:fixed;inset-inline-end:16px;bottom:76px;width:58px;height:58px;border-radius:50%;border:0;background:var(--coral);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(232,80,62,.4);z-index:11}
+</style>
+<nav class="tabs" aria-label="主菜单">
+ <button data-v="week" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>本周</button>
+ <button data-v="fu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 0 0 4 0"/></svg>跟进<span class="badge" id="badge" hidden></span></button>
+ <button data-v="tg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>业绩</button>
+ <button data-v="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5"/></svg>客户</button>
+ <button data-v="rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg>周报</button>
+ <button data-v="book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3"/><path d="M20 4v15h-7"/></svg>高效能量</button>
+</nav>
+<button class="fab" data-add aria-label="新增预约">＋</button>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(5,20,19,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet form{background:var(--paper);width:100%;max-width:720px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px;font-size:20px;font-weight:900}
+.fld{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:14px;font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);padding:4px 13px;font-size:14px;font-weight:700}
+.chips button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.prow{display:grid;grid-template-columns:1.4em minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;margin:8px 0;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.prow .pn{grid-column:2/4}
+.prow .pm{grid-column:2/4;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.prow .pm button{min-width:44px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:14px}
+.prow .pm button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.prow .pm i{font-style:normal;color:var(--ink);font-weight:700}
+.prow small{grid-column:2/4;display:grid;grid-template-columns:1fr 1fr;gap:8px;color:var(--mute);font-size:12px;margin-bottom:-4px}
+.prow b{color:var(--teal);font-size:14px}
+.prow input{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:8px 10px;font-size:16px;width:100%}
+.prow input[data-wrm]{text-align:end}
+.qbox{background:var(--tealbg);border-radius:14px;padding:4px 12px 8px;margin-top:12px}
+.fubox{background:var(--coralbg);border-radius:14px;padding:4px 12px 8px;margin-top:12px}
+.foot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.foot .btn{flex:1}
+</style>
+<div class="sheet" id="sheet" hidden>
+ <form id="f" novalidate>
+  <h3 id="fT">新增预约</h3>
+  <label class="fld">客户姓名 *<input id="fName" required autocomplete="off"></label>
+  <label class="fld">电话<input id="fPhone" type="tel" inputmode="tel" placeholder="例如 0123456789"></label>
+  <div class="fld">类型<div class="chips" id="fType"></div></div>
+  <div class="two"><label class="fld">日期 *<input id="fDate" type="date" required></label><label class="fld">时间<input id="fTime" type="time"></label></div>
+  <label class="fld">地点<input id="fPlace" placeholder="例如 客户家 / 办公室 / 咖啡店"></label>
+  <label class="fld">备注 / 需求<textarea id="fNote" rows="2"></textarea></label>
+  <div class="qbox">
+   <div class="fld" style="margin-bottom:2px">报价了什么 Plan（最多 5 个）</div>
+   <div id="fPlans"></div>
+   <p class="sm" id="fQSum" style="margin:6px 0 0;font-weight:700"></p>
+  </div>
+  <div class="fld">结果<div class="chips" id="fStatus"></div></div>
+  <div class="fubox">
+   <div class="fld">跟进日期<div class="chips" id="fQuick"></div></div>
+   <div class="two"><label class="fld">日期<input id="fFu" type="date"></label><label class="fld">跟进什么<input id="fFuNote" placeholder="例如 送报价"></label></div>
+  </div>
+  <div class="foot"><button type="button" class="btn" id="fCancel">取消</button><button type="button" class="btn c" id="fDel" hidden>删除</button><button type="submit" class="btn p">保存</button></div>
+  <p class="sm" id="fErr" style="color:var(--coral)"></p>
+ </form>
+</div>
+
+<div class="sheet" id="rvSheet" hidden>
+ <form id="rv" novalidate>
+  <h3 id="rvT">季度检讨 · 修改目标</h3>
+  <p class="sm" id="rvHint"></p>
+  <div class="two"><label class="fld">上司姓名 *<input id="rvBoss" autocomplete="off"></label><label class="fld">检讨日期 *<input id="rvDate" type="date"></label></div>
+  <label class="fld">修改原因 *<textarea id="rvWhy" rows="2"></textarea></label>
+  <div class="fld">新目标（只可以改还没结束的季度）</div>
+  <div class="scroll"><table class="qt" id="rvTable"></table></div>
+  <label class="fld" style="margin-top:12px">GM 批准密码 *<input id="rvPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+  <div class="foot"><button type="button" class="btn" id="rvCancel">取消</button><button type="submit" class="btn c">GM 批准修改</button></div>
+  <p class="sm" id="rvErr" style="color:var(--coral)"></p>
+ </form>
+</div>
+
+<div class="sheet" id="lkSheet" hidden>
+ <form id="lk" novalidate>
+  <h3>确认锁定目标？</h3>
+  <p>锁定后，你自己不能再修改。之后要改，必须在季度检讨时和上司讨论，并由 GM 输入批准密码。</p>
+  <p id="lkSum" style="font-weight:700"></p>
+  <div class="foot"><button type="button" class="btn" id="lkCancel">再检查一下</button><button type="submit" class="btn p">确认锁定</button></div>
+ </form>
+</div>
+
+<script>
+{
+const KEY='cbl_book_v1';
+const TYPES=['预约见面','保单服务','理赔服务','增员面谈','其他'];
+const STATUS=['待见面','已见面','已成交','改期','取消'];
+const GOALS=[['meet','每周见面次数',10],['close','每周成交件数',2],['recruit','每周增员面谈',2],['service','每周服务客户',3]];
+let S={items:[],goals:{},updated:0};
+let sel=today(),anchor=today(),editId=null,fType=TYPES[0],fStatus=STATUS[0];
+let dbDoc=null,saving=false,pending=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function pad(n){return String(n).padStart(2,'0')}
+function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function pd(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function today(){return ds(new Date())}
+function addD(s,n){const d=pd(s);d.setDate(d.getDate()+n);return ds(d)}
+function monday(s){const d=pd(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ds(d)}
+function weekNo(s){const d=pd(s);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+(j.getDay()+6)%7)/7)}
+const WD=['一','二','三','四','五','六','日'];
+function plansOf(it){if(Array.isArray(it.plans))return it.plans;return it.plan||it.quote||it.closeAmt?[{plan:it.plan||'',quote:Number(it.quote)||0,close:Number(it.closeAmt)||0}]:[]}
+const MODES={M:['每月',12],Q:['每季',4],H:['每半年',2],A:['每年',1]};
+function pmHint(i){const row=document.querySelector('[data-pmrow="'+i+'"]'),el=document.getElementById('pmh'+i);if(!row||!el)return;const m=row.dataset.mode,q=Number(String(document.querySelector('[data-pq="'+i+'"]').value).replace(/[^\d.]/g,''))||0;el.textContent=m&&q?MODES[m][0]+'约 RM '+(q/MODES[m][1]).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):(m?MODES[m][0]:'')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;const row=b.closest('[data-pmrow]');row.dataset.mode=row.dataset.mode===b.dataset.pm?'':b.dataset.pm;row.querySelectorAll('[data-pm]').forEach(x=>x.classList.toggle('on',x.dataset.pm===row.dataset.mode));pmHint(row.dataset.pmrow)});
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-pq]'))pmHint(e.target.dataset.pq)});
+const qTot=it=>plansOf(it).reduce((a,x)=>a+(Number(x.quote)||0),0);
+function qSum(){const sm=q=>[...document.querySelectorAll(q)].reduce((a,i)=>a+(Number(String(i.value).replace(/[^\d.]/g,''))||0),0),F=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});const el=document.getElementById('fQSum');if(el)el.textContent='报价合计：RM '+F(sm('[data-pq]'))+'　成交合计：RM '+F(sm('[data-pc]'))}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-pq],[data-pc]'))qSum()});
+function dmy(d){return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()}
+function fmtD(s){const d=pd(s);return dmy(d)+'（周'+WD[(d.getDay()+6)%7]+'）'}
+function fmtAt(iso){const d=new Date(iso);return isNaN(d)?'':dmy(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function goal(k){const g=GOALS.find(x=>x[0]===k);return Number(S.goals[k]??g[2])||0}
+
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&Array.isArray(r.items))S=r}catch(e){}}
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushDb()}
+async function pushDb(){if(!dbDoc)return;if(saving){pending=true;return}saving=true;try{await dbDoc.set({json:JSON.stringify(S)});$('sync').textContent='已同步到你的账号'}catch(e){$('sync').textContent='本机保存（同步失败）'}saving=false;if(pending){pending=false;pushDb()}}
+async function initDb(){
+ try{
+  if(!window.claude||!claude.use)return;
+  const db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  dbDoc=db.collection('data/users/'+id).doc('book');
+  initRep(db,user,id);
+  const snap=await Promise.race([dbDoc.get(),new Promise((_,r)=>setTimeout(()=>r('t'),10000))]);
+  let d=snap&&(typeof snap.data==='function'?snap.data():(snap.data!==undefined?snap.data:snap));
+  if(d&&d.json){const r=JSON.parse(d.json);if(r&&Array.isArray(r.items)&&(r.updated||0)>(S.updated||0)){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}else if(S.items.length)pushDb()}
+  else if(S.items.length)pushDb();
+  $('sync').textContent='已同步到你的账号';
+ }catch(e){dbDoc=dbDoc||null}
+}
+
+function gcal(title,date,time,mins,details,place){
+ const s=pd(date);if(time){const[h,m]=time.split(':');s.setHours(+h,+m)}else s.setHours(9,0);
+ const e=new Date(s.getTime()+mins*6e4);
+ const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia%2FKuala_Lumpur&text='+encodeURIComponent(title)+'&dates='+f(s)+'/'+f(e)+'&details='+encodeURIComponent(details||'')+'&location='+encodeURIComponent(place||'');
+}
+function wa(p){const n=String(p||'').replace(/\D/g,'');if(!n)return'';return 'https://wa.me/'+(n.startsWith('0')?'6'+n:n)}
+function tagFor(it){const cls=it.status==='已成交'?'ok':(it.status==='改期'||it.status==='取消')?'cor':'';return '<span class="tag">'+esc(it.type)+'</span><span class="tag '+cls+'">'+esc(it.status)+'</span>'}
+function itemCard(it,showDate){
+ return '<button class="card" data-edit="'+esc(it.id)+'"><div class="n">'+esc(it.name)+'</div><div>'+tagFor(it)+'</div>'+
+ (showDate?'<div class="sm">'+fmtD(it.date)+(it.time?' · '+esc(it.time):'')+'</div>':'')+
+ (it.place?'<div class="sm">📍 '+esc(it.place)+'</div>':'')+(it.note?'<div class="sm">'+esc(it.note)+'</div>':'')+
+ (plansOf(it).length?'<div class="sm">'+plansOf(it).map(x=>'• '+esc(x.plan||'—')+(x.mode&&MODES[x.mode]?'（'+x.mode+'）':'')+'：报价 RM '+f2(x.quote)+(x.close?' → <b style="color:var(--ok)">成交 RM '+f2(x.close)+'</b>':'')).join('<br>')+(plansOf(it).length>1?'<br>合计：报价 RM '+f2(qTot(it))+(it.closeAmt?' ｜成交 RM '+f2(it.closeAmt):''):'')+'</div>':'')+
+ (it.fu&&!it.fuDone?'<div class="sm" style="color:var(--coral)">跟进：'+fmtD(it.fu)+(it.fuNote?' · '+esc(it.fuNote):'')+'</div>':'')+'</button>'+
+ '<div class="acts">'+(it.phone&&wa(it.phone)?'<a class="btn" href="'+wa(it.phone)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+
+ '<a class="btn" href="'+gcal(it.type+'：'+it.name,it.date,it.time,60,(it.note||'')+(it.phone?'\n电话 '+it.phone:''),it.place)+'" target="_blank" rel="noopener">加入手机日历</a></div>';
+}
+const byTime=(a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99'));
+
+function renderWeek(){
+ const m=monday(anchor),d0=pd(m);
+ $('monN').textContent=d0.getMonth()+1;
+ $('monT').textContent=pad(d0.getMonth()+1)+'/'+d0.getFullYear()+' · 第 '+weekNo(m)+' 周';
+ const t=today();let h='';
+ for(let i=0;i<7;i++){const s=addD(m,i);const n=S.items.filter(x=>x.date===s).length;const f=S.items.filter(x=>x.fu===s&&!x.fuDone).length;
+  h+='<button class="day'+(s===sel?' on':'')+(s===t?' td':'')+'" data-day="'+s+'"><small>'+WD[i]+'</small><b>'+pd(s).getDate()+'</b><span class="dots">'+'<i></i>'.repeat(Math.min(n,3))+'<i class="f"></i>'.repeat(Math.min(f,2))+'</span></button>'}
+ $('week').innerHTML=h;
+ $('dayT').textContent=(sel===t?'今天 · ':'')+fmtD(sel);
+ const list=S.items.filter(x=>x.date===sel).sort(byTime);
+ const fus=S.items.filter(x=>x.fu===sel&&!x.fuDone);
+ let s=list.map(it=>'<li><div class="t">'+(it.time?esc(it.time):'全天')+'</div><div>'+itemCard(it)+'</div></li>').join('');
+ s+=fus.map(it=>'<li><div class="t" style="color:var(--coral);font-size:18px">跟进</div><div>'+itemCard(it,true)+'</div></li>').join('');
+ $('sched').innerHTML=s||'<li class="empty" style="display:block">这天还没有预约。按「＋ 新增预约」开始记录。</li>';
+ const we=addD(m,6),inW=x=>x.date>=m&&x.date<=we;
+ const met=x=>x.status==='已见面'||x.status==='已成交';
+ const c={meet:S.items.filter(x=>inW(x)&&met(x)&&x.type!=='增员面谈').length,close:S.items.filter(x=>inW(x)&&x.status==='已成交').length,recruit:S.items.filter(x=>inW(x)&&met(x)&&x.type==='增员面谈').length,service:S.items.filter(x=>inW(x)&&met(x)&&(x.type==='保单服务'||x.type==='理赔服务')).length};
+ {const wk=S.items.filter(inW);const qs=wk.reduce((a,x)=>a+qTot(x),0),cs=wk.reduce((a,x)=>a+(Number(x.closeAmt)||0),0);$('money').innerHTML='本周报价 ANP：<b>RM '+f2(qs)+'</b>（'+wk.reduce((a,x)=>a+plansOf(x).length,0)+' 个 Plan）<br>本周成交 ANP：<b>RM '+f2(cs)+'</b>'}
+ $('meters').innerHTML=GOALS.map(([k,l])=>{const g=goal(k),v=c[k],p=g?Math.min(100,v/g*100):0;return '<div class="meter"><span>'+l.replace('每周','')+'</span><div class="bar"><i class="'+(p>=100?'done':'')+'" style="width:'+p+'%"></i></div><b>'+v+' / '+g+'</b></div>'}).join('');
+}
+function renderFu(){
+ const t=today(),wk=addD(t,7);
+ const due=S.items.filter(x=>x.fu&&!x.fuDone).sort((a,b)=>a.fu.localeCompare(b.fu));
+ const late=due.filter(x=>x.fu<t),now=due.filter(x=>x.fu===t),soon=due.filter(x=>x.fu>t&&x.fu<=wk),later=due.filter(x=>x.fu>wk);
+ const n=late.length+now.length;$('badge').hidden=!n;$('badge').textContent=n;
+ const blk=(title,arr,cls)=>arr.length?'<h3 style="margin:14px 0 2px;font-size:17px">'+title+' ('+arr.length+')</h3>'+arr.map(it=>'<div class="card '+cls+'"><div class="n">'+esc(it.name)+'</div><div class="sm">'+fmtD(it.fu)+' · '+esc(it.fuNote||'跟进')+'</div><div class="sm">来自：'+esc(it.type)+' '+fmtD(it.date)+'</div><div class="acts"><button class="btn p" data-done="'+esc(it.id)+'">✓ 已跟进</button>'+(it.phone&&wa(it.phone)?'<a class="btn" href="'+wa(it.phone)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'<a class="btn" href="'+gcal('跟进：'+it.name,it.fu,'09:00',30,it.fuNote||'',it.place)+'" target="_blank" rel="noopener">加入手机日历</a><button class="btn" data-edit="'+esc(it.id)+'">查看</button></div></div>').join(''):'';
+ $('fuList').innerHTML=(blk('已过期',late,'late')+blk('今天',now,'late')+blk('7 天内',soon,'')+blk('之后',later,''))||'<p class="empty">没有待跟进的客户，做得好！</p>';
+}
+function renderAll(){
+ const q=$('q').value.trim().toLowerCase();
+ const arr=S.items.filter(x=>!q||[x.name,x.phone,x.note,x.place,x.fuNote,plansOf(x).map(p=>p.plan).join(' ')].join(' ').toLowerCase().includes(q)).sort((a,b)=>byTime(b,a));
+ $('allList').innerHTML=arr.map(it=>'<li><div class="t" style="font-size:16px">'+pad(pd(it.date).getDate())+'/'+pad(pd(it.date).getMonth()+1)+'<div class="sm">'+pd(it.date).getFullYear()+'</div></div><div>'+itemCard(it)+'</div></li>').join('')||'<li class="empty" style="display:block">'+(q?'找不到符合的记录。':'还没有记录。')+'</li>';
+}
+function renderGoals(){$('goals').innerHTML=GOALS.map(([k,l])=>'<label>'+l+'<input type="number" min="0" inputmode="numeric" data-goal="'+k+'" value="'+goal(k)+'"></label>').join('')}
+function render(){renderWeek();renderFu();renderAll();renderGoals();if(typeof renderTg==="function")renderTg()}
+
+function chips(el,arr,cur,set){el.innerHTML=arr.map(x=>'<button type="button" class="'+(x===cur?'on':'')+'" data-c="'+esc(x)+'">'+esc(x)+'</button>').join('');el.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;set(b.dataset.c);chips(el,arr,b.dataset.c,set)}}
+function openForm(id){
+ editId=id||null;const it=S.items.find(x=>x.id===id)||{date:sel,type:TYPES[0],status:STATUS[0]};
+ $('fT').textContent=id?'编辑记录':'新增预约';$('fDel').hidden=!id;$('fErr').textContent='';
+ $('fName').value=it.name||'';$('fPhone').value=it.phone||'';$('fDate').value=it.date||sel;$('fTime').value=it.time||'';$('fPlace').value=it.place||'';$('fNote').value=it.note||'';{const pl=plansOf(it);$('fPlans').innerHTML=[0,1,2,3,4].map(i=>'<div class="prow"><b>'+(i+1)+'</b><input class="pn" data-pn="'+i+'" placeholder="Plan 名称" autocomplete="off" value="'+esc((pl[i]||{}).plan||'')+'"><small><span>报价 ANP (RM)</span><span>成交 ANP (RM)</span></small><span></span><input data-pq="'+i+'" data-wrm inputmode="decimal" placeholder="0.00" value="'+((pl[i]||{}).quote?f2(pl[i].quote):'')+'"><input data-pc="'+i+'" data-wrm inputmode="decimal" placeholder="0.00" value="'+((pl[i]||{}).close?f2(pl[i].close):'')+'"><span></span><div class="pm" data-pmrow="'+i+'" data-mode="'+esc((pl[i]||{}).mode||'')+'">缴费：'+['M','Q','H','A'].map(m=>'<button type="button" data-pm="'+m+'" title="'+MODES[m][0]+'" class="'+((pl[i]||{}).mode===m?'on':'')+'">'+m+'</button>').join('')+'<i id="pmh'+i+'"></i></div></div>').join('');qSum();[0,1,2,3,4].forEach(pmHint)}$('fFu').value=it.fu||'';$('fFuNote').value=it.fuNote||'';
+ fType=it.type;fStatus=it.status;
+ chips($('fType'),TYPES,fType,v=>fType=v);chips($('fStatus'),STATUS,fStatus,v=>fStatus=v);
+ const base=()=>$('fDate').value||today();
+ $('fQuick').innerHTML=[['隔天',1],['3 天后',3],['1 周后',7],['1 个月后',30],['不用跟进',0]].map(([l,n])=>'<button type="button" data-n="'+n+'">'+l+'</button>').join('');
+ $('fQuick').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;$('fFu').value=n?addD(base(),n):'';};
+ $('sheet').hidden=false;setTimeout(()=>$('fName').focus(),50);
+}
+function closeForm(){$('sheet').hidden=true}
+$('f').addEventListener('submit',e=>{
+ e.preventDefault();const name=$('fName').value.trim(),date=$('fDate').value;
+ if(!name||!date){$('fErr').textContent='请填写客户姓名和日期。';return}
+ const old=S.items.find(x=>x.id===editId);
+ const plansNow=[0,1,2,3,4].map(i=>num(document.querySelector('[data-pc="'+i+'"]').value)).reduce((a,b)=>a+b,0);
+ const it={id:editId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,phone:$('fPhone').value.trim(),type:fType,date,time:$('fTime').value,place:$('fPlace').value.trim(),note:$('fNote').value.trim(),plans:[0,1,2,3,4].map(i=>({plan:document.querySelector('[data-pn="'+i+'"]').value.trim(),quote:num(document.querySelector('[data-pq="'+i+'"]').value),close:num(document.querySelector('[data-pc="'+i+'"]').value),mode:document.querySelector('[data-pmrow="'+i+'"]').dataset.mode||''})).filter(x=>x.plan||x.quote||x.close),status:fStatus,fu:$('fFu').value,fuNote:$('fFuNote').value.trim(),closeAmt:Math.round(plansNow*100)/100,fuDone:old&&old.fu===$('fFu').value?!!old.fuDone:false,created:old?old.created:Date.now()};
+ S.items=S.items.filter(x=>x.id!==it.id).concat(it);sel=date;anchor=date;save();closeForm();render();
+});
+$('fCancel').onclick=closeForm;
+let delArm=0;$('fDel').onclick=()=>{if(Date.now()-delArm>3000){delArm=Date.now();$('fDel').textContent='再按一次确认删除';return}S.items=S.items.filter(x=>x.id!==editId);save();closeForm();$('fDel').textContent='删除';render()};
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeForm()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeForm()});
+
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-add]');if(a){openForm();return}
+ const ed=e.target.closest('[data-edit]');if(ed){openForm(ed.dataset.edit);return}
+ const d=e.target.closest('[data-day]');if(d){sel=d.dataset.day;renderWeek();return}
+ const dn=e.target.closest('[data-done]');if(dn){const it=S.items.find(x=>x.id===dn.dataset.done);if(it){it.fuDone=true;save();render()}return}
+ const v=e.target.closest('[data-v]');if(v){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===v));document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v.dataset.v);if(v.dataset.v==='rep')renderRep();scrollTo(0,0)}
+});
+$('prev').onclick=()=>{anchor=addD(monday(anchor),-7);sel=anchor;renderWeek()};
+$('next').onclick=()=>{anchor=addD(monday(anchor),7);sel=anchor;renderWeek()};
+$('today').onclick=()=>{anchor=sel=today();renderWeek()};
+$('q').addEventListener('input',renderAll);
+$('goals').addEventListener('change',e=>{const k=e.target.dataset.goal;if(!k)return;S.goals[k]=Math.max(0,+e.target.value||0);save();renderWeek()});
+$('bkCopy').onclick=async()=>{const code=JSON.stringify(S);try{await navigator.clipboard.writeText(code);$('bkMsg').textContent='已复制 '+S.items.length+' 笔记录的备份码。'}catch(e){$('bkIn').value=code;$('bkIn').select();$('bkMsg').textContent='请长按下面的文字，全选后复制。'}};
+$('bkRestore').onclick=()=>{try{const r=JSON.parse($('bkIn').value);if(!r||!Array.isArray(r.items))throw 0;const ids=new Set(S.items.map(x=>x.id));let n=0;r.items.forEach(x=>{if(x&&x.id&&x.name&&x.date&&!ids.has(x.id)){S.items.push(x);n++}});if(r.goals)S.goals=Object.assign({},r.goals,S.goals);if(r.targets&&typeof r.targets==='object'){S.targets=S.targets||{};for(const y in r.targets){if(!S.targets[y]||!S.targets[y].locked)S.targets[y]=r.targets[y]}}save();render();$('bkMsg').textContent='已还原 '+n+' 笔新记录（重复的不会加两次）。';$('bkIn').value=''}catch(e){$('bkMsg').textContent='备份码不正确，请重新复制。'}};
+
+/* ===== 业绩目标 ===== */
+const PINH='86333e59fd1bad566eedb6e3004322e916b2b69213caef144466395d5505f5f3';
+const QN=['Q1','Q2','Q3','Q4'],QM=['1–3月','4–6月','7–9月','10–12月'];
+const num=v=>Math.max(0,Math.round((Number(String(v??'').replace(/[^\d.]/g,''))||0)*100)/100);
+const f2=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fv=n=>n?f2(n):'';
+const rm=n=>'RM '+f2(n);
+const MONEY='[data-set],[data-act],[data-rv],#yAnp,#yCol,[data-wrm]';
+document.addEventListener('input',e=>{const i=e.target;if(!i.matches||!i.matches(MONEY))return;
+ const v=i.value,pos=i.selectionStart??v.length;const before=v.slice(0,pos).replace(/[^\d.]/g,'').length;
+ let c=v.replace(/[^\d.]/g,'');const k=c.indexOf('.');if(k>=0)c=c.slice(0,k+1)+c.slice(k+1).replace(/\./g,'').slice(0,2);
+ let [ip,dp]=c.split('.');ip=ip.replace(/^0+(?=\d)/,'');const out=ip.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(dp!==undefined?'.'+dp:'');
+ i.value=out;let n=0,p2=0;while(p2<out.length&&n<before){if(/[\d.]/.test(out[p2]))n++;p2++}try{i.setSelectionRange(p2,p2)}catch(x){}
+},true);
+document.addEventListener('focusout',e=>{const i=e.target;if(i.matches&&i.matches('[data-set],[data-act],[data-rv],#yAnp,#yCol,[data-wrm]')&&i.value.trim()){i.value=f2(num(i.value));i.dispatchEvent(new Event('input',{bubbles:true}))}});
+document.addEventListener('input',e=>{const i=e.target;if(!i.matches||!i.matches('[data-wri]'))return;const v=i.value,pos=i.selectionStart??v.length,before=v.slice(0,pos).replace(/\D/g,'').length;const out=v.replace(/\D/g,'').replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');i.value=out;let n=0,p=0;while(p<out.length&&n<before){if(/\d/.test(out[p]))n++;p++}try{i.setSelectionRange(p,p)}catch(x){}},true);
+const sum=a=>(a||[]).reduce((x,y)=>x+(+y||0),0);
+let tgYear=String(new Date().getFullYear());
+function T(y){S.targets=S.targets||{};return S.targets[y]}
+function curQ(y){const n=new Date(),cy=n.getFullYear();if(+y<cy)return 4;if(+y>cy)return 0;return Math.floor(n.getMonth()/3)}
+function window_(y){const n=new Date(),cy=n.getFullYear(),m=n.getMonth();
+ if(+y>cy)return{ok:true,msg:'这一年还没开始，GM 可以批准修改。'};
+ if(+y<cy)return{ok:false,msg:'这一年已经结束，目标不能再修改。'};
+ if([3,6,9].includes(m))return{ok:true,msg:'现在是第 '+(m/3)+' 季检讨月，可以和上司讨论后，由 GM 批准修改。'};
+ const nx=[3,6,9].find(x=>x>m);return{ok:false,msg:nx!==undefined?'下次可以修改：'+(nx+1)+' 月（第 '+(nx/3)+' 季检讨后）。':'今年的目标已不能再修改。'};
+}
+function renderTg(){
+ const cy=new Date().getFullYear();const ys=new Set([String(cy),String(cy+1),...Object.keys(S.targets||{})]);
+ $('ysel').innerHTML=[...ys].sort().map(y=>'<button data-y="'+esc(y)+'" class="'+(y===tgYear?'on':'')+'">'+esc(y)+' 年</button>').join('');
+ const t=T(tgYear);let h='';
+ if(!t||!t.locked){
+  const d=t||{anp:[0,0,0,0],col:[0,0,0,0]};
+  h+='<p>在年头写下今年的 <b>ANP</b> 和 <b>Collected</b> 目标。<b>锁定后就不能自己修改</b>，要等季度检讨、和上司讨论后，由 GM 批准才能改。</p>'+
+  '<div class="two"><label class="fld">全年 ANP 目标 (RM)<input id="yAnp" inputmode="decimal" value="'+fv(sum(d.anp))+'"></label><label class="fld">全年 Collected 目标 (RM)<input id="yCol" inputmode="decimal" value="'+fv(sum(d.col))+'"></label></div>'+
+  '<div class="acts"><button class="btn" id="tgSplit">平均分到四季</button></div>'+
+  '<div class="scroll" style="margin-top:12px"><table class="qt"><thead><tr><th>季度</th><th>ANP (RM)</th><th>Collected (RM)</th></tr></thead><tbody>'+
+  QN.map((q,i)=>'<tr><td>'+q+'<div class="sm">'+QM[i]+'</div></td><td><input data-set="anp" data-q="'+i+'" inputmode="decimal" value="'+fv(d.anp[i])+'"></td><td><input data-set="col" data-q="'+i+'" inputmode="decimal" value="'+fv(d.col[i])+'"></td></tr>').join('')+
+  '</tbody><tfoot><tr><td>全年</td><td id="sAnp">'+rm(sum(d.anp))+'</td><td id="sCol">'+rm(sum(d.col))+'</td></tr></tfoot></table></div>'+
+  '<div class="foot"><button class="btn p" id="tgLock">确认并锁定 '+esc(tgYear)+' 年目标</button></div>';
+ }else{
+  const aA=sum(t.act?.anp),aC=sum(t.act?.col),gA=sum(t.anp),gC=sum(t.col);
+  const p=(a,g)=>g?Math.round(a/g*100)+'%':'—';
+  h+='<div class="tgHero"><div><small>全年 ANP 目标</small><b>'+rm(gA)+'</b><span class="pct">已达成 '+rm(aA)+' · '+p(aA,gA)+'</span></div><div><small>全年 Collected 目标</small><b>'+rm(gC)+'</b><span class="pct">已达成 '+rm(aC)+' · '+p(aC,gC)+'</span></div></div>'+
+  '<div class="lockline"><span class="tag cor">🔒 已锁定</span><span class="sm">'+esc(dmy(new Date(t.lockedAt)))+' 锁定</span></div>';
+  const cq=curQ(tgYear);
+  const tbl=(k,label)=>'<h3 style="margin:16px 0 6px;font-size:17px">'+label+'</h3><div class="scroll"><table class="qt"><thead><tr><th>季度</th><th>目标</th><th>实际达成</th><th>%</th></tr></thead><tbody>'+
+   QN.map((q,i)=>{const g=t[k][i]||0,a=(t.act?.[k]||[])[i]||0;return '<tr class="'+(i<cq?'past':'')+'"><td>'+q+'</td><td>'+rm(g)+'</td><td><input data-act="'+k+'" data-q="'+i+'" inputmode="decimal" value="'+fv(a)+'" aria-label="'+q+' 实际"></td><td>'+p(a,g)+'</td></tr>'}).join('')+
+   '</tbody></table></div>';
+  h+=tbl('anp','ANP')+tbl('col','Collected');
+  h+='<p class="sm">「实际达成」可以随时更新；「目标」只有 GM 批准才能改。</p>';
+  const w=window_(tgYear);
+  h+='<div class="say" style="margin-top:14px"><b>修改目标</b>'+esc(w.msg)+'</div><div class="acts"><button class="btn c" id="tgReview" '+(w.ok?'':'disabled style="opacity:.5"')+'>季度检讨 · 申请修改</button></div>';
+  if(t.history&&t.history.length){h+='<h3 style="margin:18px 0 4px;font-size:17px">修改记录</h3><ul class="hist">'+t.history.slice().reverse().map(r=>'<li><b>'+esc(r.date?dmy(pd(r.date)):'')+'</b> · 上司：'+esc(r.boss)+' · GM 已批准<div class="sm">原因：'+esc(r.why)+'</div><div class="sm">ANP '+rm(sum(r.before.anp))+' → '+rm(sum(r.after.anp))+'；Collected '+rm(sum(r.before.col))+' → '+rm(sum(r.after.col))+'</div></li>').join('')+'</ul>'}
+ }
+ $('tgBody').innerHTML=h;
+}
+function draft(){S.targets=S.targets||{};return S.targets[tgYear]||(S.targets[tgYear]={anp:[0,0,0,0],col:[0,0,0,0],locked:false})}
+$('ysel').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){tgYear=b.dataset.y;renderTg()}});
+$('tgBody').addEventListener('input',e=>{
+ const s=e.target.dataset.set;if(s){const d=draft();d[s][+e.target.dataset.q]=num(e.target.value);$('sAnp').textContent=rm(sum(d.anp));$('sCol').textContent=rm(sum(d.col));save()}
+});
+$('tgBody').addEventListener('change',e=>{
+ const k=e.target.dataset.act;if(k){const t=T(tgYear);t.act=t.act||{anp:[0,0,0,0],col:[0,0,0,0]};t.act[k][+e.target.dataset.q]=num(e.target.value);save();renderTg()}
+});
+$('tgBody').addEventListener('click',e=>{
+ if(e.target.id==='tgSplit'){const d=draft();const a=num($('yAnp').value),c=num($('yCol').value);const sp=v=>{const b=Math.floor(v/4*100)/100;return[b,b,b,Math.round((v-b*3)*100)/100]};d.anp=sp(a);d.col=sp(c);save();renderTg()}
+ if(e.target.id==='tgLock'){const d=draft();if(!sum(d.anp)||!sum(d.col)){alertMsg('请先填好 ANP 和 Collected 目标。');return}$('lkSum').textContent=tgYear+' 年：ANP '+rm(sum(d.anp))+'，Collected '+rm(sum(d.col));$('lkSheet').hidden=false}
+ if(e.target.id==='tgReview')openReview();
+});
+function alertMsg(m){const p=document.createElement('p');p.className='sm';p.style.color='var(--coral)';p.textContent=m;$('tgBody').appendChild(p);setTimeout(()=>p.remove(),4000)}
+$('lkCancel').onclick=()=>$('lkSheet').hidden=true;
+$('lk').addEventListener('submit',e=>{e.preventDefault();const d=draft();d.locked=true;d.lockedAt=Date.now();d.history=[];d.act=d.act||{anp:[0,0,0,0],col:[0,0,0,0]};save();$('lkSheet').hidden=true;renderTg()});
+function openReview(){
+ const t=T(tgYear),cq=curQ(tgYear);
+ $('rvHint').textContent=tgYear+' 年 · '+window_(tgYear).msg;
+ $('rvBoss').value='';$('rvWhy').value='';$('rvPin').value='';$('rvErr').textContent='';$('rvDate').value=today();
+ $('rvTable').innerHTML='<thead><tr><th>季度</th><th>ANP (RM)</th><th>Collected (RM)</th></tr></thead><tbody>'+QN.map((q,i)=>{const lk=i<cq;return '<tr class="'+(lk?'past':'')+'"><td>'+q+(lk?'<div class="sm">已结束</div>':'')+'</td><td><input data-rv="anp" data-q="'+i+'" inputmode="decimal" value="'+fv(t.anp[i])+'" '+(lk?'disabled':'')+'></td><td><input data-rv="col" data-q="'+i+'" inputmode="decimal" value="'+fv(t.col[i])+'" '+(lk?'disabled':'')+'></td></tr>'}).join('')+'</tbody>';
+ $('rvSheet').hidden=false;
+}
+$('rvCancel').onclick=()=>$('rvSheet').hidden=true;
+$('rvSheet').addEventListener('click',e=>{if(e.target===$('rvSheet'))$('rvSheet').hidden=true});
+$('rv').addEventListener('submit',async e=>{
+ e.preventDefault();const t=T(tgYear);
+ if(!window_(tgYear).ok){$('rvErr').textContent='现在不是可以修改的时间。';return}
+ const boss=$('rvBoss').value.trim(),why=$('rvWhy').value.trim(),date=$('rvDate').value;
+ if(!boss||!why||!date){$('rvErr').textContent='请填写上司姓名、检讨日期和修改原因。';return}
+ let h='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('rvPin').value.trim()));h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(x){}
+ if(h!==PINH){$('rvErr').textContent='GM 批准密码不正确。';$('rvPin').value='';return}
+ const after={anp:t.anp.slice(),col:t.col.slice()};
+ document.querySelectorAll('#rvTable [data-rv]').forEach(i=>{if(!i.disabled)after[i.dataset.rv][+i.dataset.q]=num(i.value)});
+ t.history=t.history||[];t.history.push({date,boss,why,at:Date.now(),before:{anp:t.anp.slice(),col:t.col.slice()},after});
+ t.anp=after.anp;t.col=after.col;save();$('rvSheet').hidden=true;renderTg();
+});
+
+/* ===== 每周业绩汇报 (shared db: reports/<id>, config/team) ===== */
+let DB=null,USR=null,MYID=null,IS_OWNER=false,IS_UM=false,myRep=null,repLoaded=false,allRep={},teamCfg={ums:[]},allSub=false;
+const WA=!(window.claude&&window.claude.use);const WAKEY='dhg_reports_v1';
+if(WA){try{const r=JSON.parse(localStorage.getItem(WAKEY)||'null');if(r)myRep=r}catch(e){}repLoaded=true}
+let repMode='me',repWeek=null,teamWeek=null,repDraft=null,repMsg='',repBusy=false;
+const WRN=[['anp','本周 ANP (RM)',1],['collected','本周 Collected (RM)',1],['cases','件数',0],['meet','见面次数',0],['newNames','新名单',0],['recruit','增员面谈',0]];
+const WRT=[['wins','本周心得'],['next','下周计划 *'],['help','需要主管帮忙的事']];
+const f2r=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fint=n=>Math.round(Number(n||0)).toLocaleString('en-US');
+const pnum=v=>Number(String(v??'').replace(/[^\d.]/g,''))||0;
+function wkList(){const m=monday(today());return Array.from({length:8},(_,i)=>addD(m,-7*i))}
+function wkLabel(w){return dmy(pd(w))+' – '+dmy(pd(addD(w,6)))}
+function wkDue(w){const d=pd(addD(w,6));d.setHours(23,59,59,999);return d}
+function defWeek(){const d=new Date().getDay();const m=monday(today());return d===0?m:addD(m,-7)}
+function diaryHint(w){const e=addD(w,6),inW=x=>x.date>=w&&x.date<=e,met=x=>x.status==='已见面'||x.status==='已成交';return{anp:S.items.filter(inW).reduce((a,x)=>a+(Number(x.closeAmt)||0),0),meet:S.items.filter(x=>inW(x)&&met(x)&&x.type!=='增员面谈').length,recruit:S.items.filter(x=>inW(x)&&met(x)&&x.type==='增员面谈').length}}
+async function initRep(db,user,id){
+ DB=db;USR=user;MYID=id;
+ try{IS_OWNER=!!(await user.isOwner())}catch(e){}
+ DB.doc('reports/'+MYID).onSnapshot(s=>{myRep=s.exists?s.data():null;repLoaded=true;renderRep()},()=>{repLoaded=true;renderRep()});
+ DB.doc('config/team').onSnapshot(s=>{teamCfg=(s.exists&&s.data())||{ums:[]};IS_UM=(teamCfg.ums||[]).includes(MYID);subAll();renderRep()},()=>{});
+ subAll();
+}
+function subAll(){if(allSub||!(IS_OWNER||IS_UM))return;allSub=true;DB.collection('reports').onSnapshot(q=>{const m={};q.docs.forEach(d=>{if(d.exists)m[d.id]=d.data()});allRep=m;renderRep()},()=>{})}
+function renderRep(){
+ const box=$('repBody');if(!box)return;
+ $('repSeg').hidden=!(IS_OWNER||IS_UM);if($('waNote'))$('waNote').hidden=!WA;
+ document.querySelectorAll('#repSeg button').forEach(b=>b.classList.toggle('on',b.dataset.rs===repMode));
+ if(!DB&&!WA){box.innerHTML='<p class="note">每周汇报要用 Claude 账号打开这个日记才可以提交，主管才看得到。请确认你已登录 Claude，并且 GM 已经把这个日记分享给你。</p>';return}
+ if(repMode==='team'&&(IS_OWNER||IS_UM))return renderTeam(box);
+ if(!repLoaded){box.innerHTML='<p class="sm">连接中…</p>';return}
+ if(!repWeek){const m=monday(today()),lw=addD(m,-7);repWeek=new Date().getDay()===0||(myRep&&myRep.weekly&&myRep.weekly[lw])?m:lw}
+ const sub=(myRep&&myRep.weekly&&myRep.weekly[repWeek])||null;
+ const cur=repDraft||Object.assign({name:(myRep&&myRep.name)||''},sub||{});
+ const hint=diaryHint(repWeek);const waTo=(myRep&&myRep.waTo)||'0105380033';
+ box.innerHTML='<div class="repf"><label>你的名字 *<input data-rf="name" value="'+esc(cur.name||'')+'" autocomplete="name"></label>'+
+ '<label>选择周次<select data-rweek>'+wkList().map(w=>'<option value="'+w+'" '+(w===repWeek?'selected':'')+'>'+wkLabel(w)+((myRep&&myRep.weekly&&myRep.weekly[w])?' ✓':'')+'</option>').join('')+'</select></label></div>'+
+ (WA?'<div class="repf"><label>交给谁（主管的 WhatsApp 号码）<input data-rf="waTo" inputmode="tel" value="'+esc(cur.waTo||waTo)+'"></label></div>':'')+
+ '<div class="due">截止：'+fmtD(addD(repWeek,6))+' 晚上 11:59</div>'+
+ '<div class="wrg">'+WRN.map(([k,l,m])=>{const v=cur[k];const h=k==='anp'?'日记成交：'+f2r(hint.anp):k==='meet'?'日记记录：'+hint.meet:k==='recruit'?'日记记录：'+hint.recruit:'';return '<label>'+l+' *<small>'+h+'</small><input inputmode="'+(m?'decimal':'numeric')+'" data-rn="'+k+'" '+(m?'data-wrm':'data-wri')+' value="'+(v===undefined||v===''||v===null?'':esc(m?(typeof v==='number'?f2r(v):v):(typeof v==='number'?fint(v):v)))+'"></label>'}).join('')+'</div>'+
+ '<div class="repf">'+WRT.map(([k,l])=>'<label>'+l+'<textarea rows="3" data-rt="'+k+'">'+esc(cur[k]||'')+'</textarea></label>').join('')+'</div>'+
+ (sub?'<p class="sm">'+(WA?'已于 ':'已于 ')+esc(fmtAt(sub.at))+' 提交'+(sub.late?'（迟交）':'')+(WA?'，可以修改后再发送一次。':'，可以修改后再提交。')+'</p>':'')+
+ '<p class="sm" style="color:var(--coral)">'+esc(repMsg)+'</p>'+
+ '<div class="acts"><button class="btn p" id="repSave" '+(repBusy?'disabled':'')+'>'+(WA?'用 WhatsApp 发送周报':(sub?'更新周报':'提交周报'))+'</button></div>';
+}
+async function saveRep(){
+ if(repBusy)return;const cur=repDraft||{};const prev=(myRep&&myRep.weekly&&myRep.weekly[repWeek])||{};
+ const v=Object.assign({name:(myRep&&myRep.name)||''},prev,cur);
+ if(!String(v.name||'').trim()||WRN.some(([k])=>String(v[k]??'').trim()==='')||!String(v.next||'').trim()){repMsg='请填好名字、6 个数字（没有就填 0）和「下周计划」。';renderRep();return}
+ const body={};WRN.forEach(([k,,m])=>body[k]=m?Math.round(pnum(v[k])*100)/100:Math.round(pnum(v[k])));WRT.forEach(([k])=>body[k]=String(v[k]||''));
+ body.at=new Date().toISOString();body.late=prev.at&&!prev.late?false:new Date()>wkDue(repWeek);
+ const weekly=Object.assign({},(myRep&&myRep.weekly)||{},{[repWeek]:body});
+ if(WA){const to=String(v.waTo||(myRep&&myRep.waTo)||'0105380033').replace(/\D/g,'');if(to.length<9){repMsg='请填主管的 WhatsApp 号码。';renderRep();return}
+  myRep={name:String(v.name).trim(),waTo:to,weekly};try{localStorage.setItem(WAKEY,JSON.stringify(myRep))}catch(e){}
+  const L=['【DHG 每周汇报】','名字：'+myRep.name,'周次：'+wkLabel(repWeek)+(body.late?'（迟交）':''),'',
+   '本周 ANP：RM '+f2r(body.anp),'本周 Collected：RM '+f2r(body.collected),'件数：'+fint(body.cases),'见面次数：'+fint(body.meet),'新名单：'+fint(body.newNames),'增员面谈：'+fint(body.recruit),'',
+   '本周心得：'+(body.wins||'—'),'下周计划：'+body.next,'需要主管帮忙的事：'+(body.help||'—')];
+  const url='https://wa.me/'+(to.startsWith('60')?to:to.startsWith('0')?'6'+to:'60'+to)+'?text='+encodeURIComponent(L.join('\n'));
+  repDraft=null;repMsg='';renderRep();const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();return}
+ repBusy=true;repMsg='';renderRep();
+ try{await DB.doc('reports/'+MYID).set({name:String(v.name).trim(),weekly,updatedAt:body.at});repDraft=null;repMsg='';toast('周报已提交')}
+ catch(e){repMsg=e&&e.code==='invalid_argument'?'你没有提交权限，请 GM 把你的分享权限设为 Contributor 或 Editor。':'提交失败，请检查网络后再试。'}
+ repBusy=false;renderRep();
+}
+function renderTeam(box){
+ if(!teamWeek)teamWeek=defWeek();
+ const ids=Object.keys(allRep).sort((a,b)=>String(allRep[a].name||'').localeCompare(String(allRep[b].name||'')));
+ const rows=ids.map(id=>({id,n:allRep[id].name||'（未填名字）',r:(allRep[id].weekly||{})[teamWeek]}));
+ const done=rows.filter(x=>x.r).length;const tot={};WRN.forEach(([k])=>tot[k]=rows.reduce((s,x)=>s+(x.r?Number(x.r[k])||0:0),0));
+ const fv=(k,m,v)=>m?f2r(v):fint(v);
+ let h='<div class="repf"><label>选择周次<select data-tweek>'+wkList().map(w=>'<option value="'+w+'" '+(w===teamWeek?'selected':'')+'>'+wkLabel(w)+'</option>').join('')+'</select></label></div>'+
+ '<p><b>已交 '+done+' / '+rows.length+' 位</b> <span class="sm">· 截止 '+fmtD(addD(teamWeek,6))+' 晚上 11:59</span></p>';
+ if(!rows.length)return box.innerHTML=h+'<p class="empty">还没有伙伴提交过周报。伙伴第一次提交后就会出现在这里。</p>';
+ h+='<div class="scroll"><table class="tt"><thead><tr><th>伙伴</th><th>状态</th>'+WRN.map(([,l])=>'<th>'+esc(l.replace(' (RM)','').replace('本周 ',''))+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(x=>'<tr><td>'+esc(x.n)+'</td><td>'+(!x.r?'<span class="tag cor">未交</span>':x.r.late?'<span class="tag cor">迟交</span>':'<span class="tag ok">已交</span>')+'</td>'+WRN.map(([k,,m])=>'<td>'+(x.r?fv(k,m,x.r[k]):'—')+'</td>').join('')+'</tr>').join('')+
+ '</tbody><tfoot><tr><td>合计</td><td></td>'+WRN.map(([k,,m])=>'<td>'+fv(k,m,tot[k])+'</td>').join('')+'</tr></tfoot></table></div>';
+ h+='<h3 style="margin:18px 0 6px">心得、计划与需要帮忙的事</h3>'+rows.filter(x=>x.r).map(x=>'<details class="acc" '+(String(x.r.help||'').trim()?'open':'')+'><summary style="font-size:16px">'+esc(x.n)+(String(x.r.help||'').trim()?' <span class="tag cor">需要帮忙</span>':'')+'</summary><div class="in">'+WRT.map(([k,l])=>x.r[k]?'<h4>'+esc(l.replace(' *',''))+'</h4><p style="white-space:pre-wrap;margin:0">'+esc(x.r[k])+'</p>':'').join('')+'</div></details>').join('');
+ if(IS_OWNER){const ums=teamCfg.ums||[];h+='<h3 style="margin:18px 0 6px">谁是 UM（可以看团队周报）</h3><p class="sm">UM 也要在分享设定里设为 Editor，才看得到大家的周报。</p>'+ids.map(id=>'<div class="acts" style="align-items:center"><span style="flex:1">'+esc(allRep[id].name||'（未填名字）')+'</span><button class="btn '+(ums.includes(id)?'p':'')+'" data-um="'+esc(id)+'">'+(ums.includes(id)?'✓ UM':'设为 UM')+'</button></div>').join('')}
+ box.innerHTML=h;
+}
+async function toggleUm(id){const ums=(teamCfg.ums||[]).slice();const i=ums.indexOf(id);if(i>=0)ums.splice(i,1);else ums.push(id);try{await DB.doc('config/team').set({ums})}catch(e){toast('保存失败')}}
+function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;font-weight:700';document.body.appendChild(t);setTimeout(()=>t.remove(),2500)}
+$('repSeg').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(b){repMode=b.dataset.rs;renderRep()}});
+$('repBody').addEventListener('click',e=>{if(e.target.id==='repSave')saveRep();const u=e.target.closest('[data-um]');if(u)toggleUm(u.dataset.um)});
+$('repBody').addEventListener('change',e=>{const t=e.target;if('rweek' in t.dataset){repWeek=t.value;repDraft=null;repMsg='';renderRep()}if('tweek' in t.dataset){teamWeek=t.value;renderRep()}});
+$('repBody').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!(d.rf||d.rn||d.rt))return;if(!repDraft){const sub=(myRep&&myRep.weekly&&myRep.weekly[repWeek])||{};repDraft=Object.assign({name:(myRep&&myRep.name)||''},sub)}repDraft[d.rf||d.rn||d.rt]=t.value});
+
+load();render();initDb();
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
