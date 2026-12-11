@@ -228,7 +228,9 @@
   "title": "Group targets",
   "name": "Group name",
   "newName": "New GM group",
-  "add": "Add group"
+  "add": "Add group",
+  "help": "Each GM sets their own group's target. The DHG target = all group targets added up automatically.",
+  "byGM": "Set by this group's GM ({e}); you can view only."
  },
  "roster": {
   "title": "Members (who can register)",

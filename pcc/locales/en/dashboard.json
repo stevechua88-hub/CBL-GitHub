@@ -66,5 +66,8 @@
  "openTeam": "View partners",
  "allGroups": "All",
  "importLead": "Upload the CSV exported from ePartner DCMS; rows are matched to partners by code and their groups automatically.",
- "importCount": "{n} members have filled in their profile."
+ "importCount": "{n} members have filled in their profile.",
+ "dhgFormula": "DHG target = sum of every GM group's target",
+ "gmNotSet": "GM not set yet",
+ "dhgPartial": "{n} group(s) have not set a target yet, so the DHG target is incomplete."
 }

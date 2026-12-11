@@ -49,5 +49,11 @@
   "pendingBody": "{n} partners asked to change their goals.",
   "rejectedTitle": "Goal change not approved",
   "rejectedBody": "See Goals for details."
+ },
+ "gt": {
+  "gmTitle": "Set your group's {y} target",
+  "gmBody": "You (the GM) set your group's target; it is added to the DHG target automatically. Go to Settings → Group target.",
+  "headTitle": "Some GM groups have no target yet",
+  "headBody": "Not set yet: {names}. The DHG target adds them up automatically once they are set."
  }
 }
