@@ -43,5 +43,11 @@
   "goal": "提交年度个人目标",
   "weekly": "每周报告截止",
   "monthly": "{month} 每月报告截止"
+ },
+ "req": {
+  "pendingTitle": "目标修改待你批准",
+  "pendingBody": "{n} 位伙伴申请修改目标。",
+  "rejectedTitle": "目标修改没有获批准",
+  "rejectedBody": "请到“目标”查看。"
  }
 }

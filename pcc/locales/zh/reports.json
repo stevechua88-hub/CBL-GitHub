@@ -1,6 +1,6 @@
 {
  "dailyTitle": "每日活动",
- "dailyLead": "每天花一分钟记录今天的活动。",
+ "dailyLead": "按 ＋ 或 － 记录今天的数字，再按保存。",
  "closedAnp": "成交 ANP",
  "weekOf": "{d} 起的一周",
  "title": "每周报告与每月报告",
@@ -28,5 +28,8 @@
  "missing": "未交",
  "thisWeek": "本周活动",
  "recent": "最近的每周报告",
- "none": "还没有报告。"
+ "none": "还没有报告。",
+ "dayDone": "今天已记录",
+ "updateDay": "更新",
+ "weekGoalShort": "每周目标 {n}"
 }

@@ -1,5 +1,5 @@
 {
- "appTitle": "2027 业绩指挥中心",
+ "appTitle": "DHG 2027 业绩指挥中心",
  "loading": "加载中…",
  "months": [
   "1月",
@@ -19,17 +19,22 @@
  "roles": {
   "gm": "GM",
   "um": "UM",
-  "agent": "伙伴"
+  "agent": "伙伴",
+  "head": "DHG 总负责人",
+  "partner": "伙伴",
+  "assistant": "助理"
  },
  "nav": {
   "dashboard": "仪表板",
-  "goals": "我的目标",
-  "activity": "每日活动",
+  "goals": "目标",
+  "activity": "活动",
   "reports": "报告",
-  "team": "团队管理",
-  "ranking": "伙伴排名",
+  "team": "团队",
+  "ranking": "排名",
   "tasks": "提醒与任务",
-  "account": "设置"
+  "account": "设置",
+  "home": "首页",
+  "import": "导入业绩"
  },
  "timeProgress": "时间进度",
  "alert": {
@@ -159,14 +164,36 @@
   "failed": "导出失败，请再试一次。"
  },
  "login": {
-  "lead": "请用你的 Google 账号（Gmail）登录。只有 GM 加入名单的伙伴才能使用。",
+  "lead": "用你的 Gmail 和密码登录。",
   "google": "用 Google 登录",
   "note": "第一次登录会弹出 Google 窗口，选你的 Gmail 就可以。",
   "signOut": "登出",
   "switch": "换另一个 Gmail 登录",
   "failed": "登录失败，请再试一次。",
   "notAllowedTitle": "你还没被加入名单",
-  "notAllowed": "你用 {e} 登录，但这个电邮还不在 GM 的伙伴名单里。请把这个电邮告诉 GM，GM 加入后重新打开就可以用。"
+  "notAllowed": "你用 {e} 登录，但这个电邮还不在成员名单里。请把这个电邮告诉你的 GM，加入后重新打开就可以用。",
+  "regLead": "第一次使用：填你的 Gmail（要和你给 GM 的一样），再自己设一个至少 6 位数的密码。",
+  "pw": "密码",
+  "pwHelp": "至少 6 位，可以用数字",
+  "pw2": "再输入一次密码",
+  "loginBtn": "登录",
+  "registerBtn": "注册并进入",
+  "firstTime": "第一次使用？按这里注册",
+  "haveAccount": "已经注册过？按这里登录",
+  "forgot": "忘记密码",
+  "gmNote": "GM 专用：",
+  "resetSent": "重设密码的电邮已寄到 {e}，请打开电邮按链接设新密码（找不到请看垃圾邮件）。",
+  "e": {
+   "wrong": "Gmail 或密码不对。第一次使用请先按“注册”。",
+   "exists": "这个 Gmail 已经注册过，请直接登录；忘了密码可以按“忘记密码”。",
+   "weak": "密码至少要 6 位。",
+   "email": "请填写正确的 Gmail 地址。",
+   "many": "试太多次了，请过几分钟再试。",
+   "disabled": "电邮登录还没开启，请通知 GM。",
+   "network": "网络有问题，请检查网络后再试。",
+   "mismatch": "两次输入的密码不一样。",
+   "forgotEmail": "请先在上面填你的 Gmail，再按“忘记密码”。"
+  }
  },
  "access": {
   "title": "伙伴名单（谁可以登录）",
@@ -178,7 +205,7 @@
   "bad": "请输入正确的电邮地址。",
   "added": "已加入 {e}",
   "rmAsk": "确定把 {e} 移出名单吗？移除后他就不能再登录，但他之前的资料会保留。",
-  "link": "App 网址："
+  "link": "注册网址（可直接发给伙伴）："
  },
  "install": {
   "title": "安装到手机",
@@ -187,5 +214,30 @@
   "ios": "iPhone：用 Safari 打开这个网址，点“分享”→“加到主画面”。",
   "android": "Android：用 Chrome 打开，点右上角 ⋮ →“安装 App”或“加到主画面”。",
   "done": "已安装。"
+ },
+ "notify": {
+  "title": "注册通知（电邮）",
+  "help": "有伙伴注册时，系统会发电邮到 stevechua88@gmail.com。需要先按说明设定 Google Apps Script，再把它的网址贴在这里。",
+  "on": "目前：已开启。",
+  "off": "目前：未开启。",
+  "url": "Apps Script 网址",
+  "bad": "网址格式不对，应该是 https://script.google.com/macros/s/…/exec"
+ },
+ "group": "组",
+ "groups": {
+  "title": "整组目标",
+  "name": "组名",
+  "newName": "新增 GM 组",
+  "add": "新增组"
+ },
+ "roster": {
+  "title": "成员管理（谁可以注册）",
+  "help": "只有加在这里的 Gmail 可以注册。加入时选好角色和所属组；伙伴可以指定 UM。",
+  "add": "加入或修改成员",
+  "edit": "修改",
+  "save": "保存成员",
+  "unit": "所属 UM",
+  "noUm": "不指定（直属 GM）",
+  "isHead": "这是 DHG 总负责人的 Gmail，不用加。"
  }
 }

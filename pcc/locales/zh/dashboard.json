@@ -23,7 +23,7 @@
  "rankLater": "排名会在有业绩数字后显示。",
  "noReminders": "目前没有提醒。",
  "teamTitle": "团队管理",
- "teamLead": "点一位伙伴查看目标、写意见、记录辅导。伙伴的目标只能由伙伴本人修改。",
+ "teamLead": "点一位伙伴查看目标、批准修改、写意见、记录辅导。",
  "noMembers": "还没有组员。组员用邀请链接登录并填写个人资料后，就会出现在这里。",
  "importTitle": "导入 DCMS 业绩",
  "importHelp": "上传 CSV（第一行为栏位名称）。伙伴编号必须和组员个人资料里的编号一致。同一个月份会被覆盖。",
@@ -51,5 +51,20 @@
   "ytd": "年初至今"
  },
  "noData": "还没有资料。",
- "chooseCsv": "选择 CSV 文件"
+ "chooseCsv": "选择 CSV 文件",
+ "hello": "你好，{name}",
+ "dhgTotal": "DHG 总业绩",
+ "dhgLater": "DHG 总数会在总负责人或助理更新业绩后显示。",
+ "groupsTitle": "三个 GM 组",
+ "myGroup": "我的组",
+ "myUnit": "我的单位",
+ "myProgress": "我的进度",
+ "noTarget": "目标还没设定",
+ "submitted": "已提交目标",
+ "pendingN": "{n} 个修改待批准",
+ "redN": "{n} 位亮红灯",
+ "openTeam": "查看伙伴",
+ "allGroups": "全部",
+ "importLead": "上传 ePartner DCMS 导出的 CSV，系统按伙伴编号自动分到各组。",
+ "importCount": "目前有 {n} 位成员填了资料。"
 }
