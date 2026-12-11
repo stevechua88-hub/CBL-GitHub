@@ -241,5 +241,21 @@
   "unit": "UM",
   "noUm": "None (reports to GM)",
   "isHead": "This is the DHG Head's Gmail; no need to add it."
+ },
+ "demo": {
+  "tryTitle": "Not registered yet? Try it first",
+  "tryHelp": "Explore the whole app with sample data. No Gmail, no password, nothing is saved.",
+  "tryBtn": "Try it (no sign-up)",
+  "title": "Demo mode",
+  "lead": "Pick a role and walk through it with sample data: set goals, log daily activity, write a weekly report, see rankings.",
+  "pickPartner": "Try as a partner",
+  "pickGm": "Try as a GM",
+  "note": "In demo mode the date is fixed at 14 May 2027 so you can see mid-year progress. Your changes disappear when you close the page.",
+  "back": "Back to sign in",
+  "bar": "Demo mode:",
+  "barHelp": "Sample data, date treated as {d}; your changes are not saved.",
+  "asPartner": "Switch to partner",
+  "asGm": "Switch to GM",
+  "register": "Register for real"
  }
 }
