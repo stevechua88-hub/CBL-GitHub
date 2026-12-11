@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="E-Sub 表格">
+<title>E-Sub 资料表格填写</title>
+<style>
+/* VOICE: calm, clinical office tool – a well-run underwriting desk
+   IDEA: the paper E-Sub form, broken into steps, with a document tray on the side
+   PICTURE: the form itself; the review step shows the A4 replica
+   COLOUR/TYPE: form navy #1f3a5f, form gold #c9a227, white paper; system sans with CJK fallbacks
+   LAYOUT: tray left (sticky), steps right; stacks on phones */
+:root{--navy:#1f3a5f;--gold:#c9a227;--bg:#f3f5f8;--card:#fff;--ink:#17202b;--mute:#5d6b7c;--line:#d8dee6;--auto:#fff6c7;--bad:#c0392b;--ok:#1e8e5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-x:clip}
+header.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:calc(14px + env(safe-area-inset-top)) max(3vw,14px,env(safe-area-inset-right)) 14px max(3vw,14px,env(safe-area-inset-left));display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header.top h1{font-size:20px;margin:0;font-weight:600;flex:1 1 260px}
+header.top h1 small{display:block;font-size:12.5px;font-weight:400;opacity:.8}
+.pill{font-size:12px;background:rgba(255,255,255,.12);padding:5px 10px;border-radius:20px}
+button,.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 14px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--navy)}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.gold{background:var(--gold);color:#1a1a1a;border-color:var(--gold)}
+button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+button.danger{color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #7aa7e0;outline-offset:1px}
+.wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;padding:18px max(3vw,14px);max-width:1400px;margin:auto}
+aside{position:sticky;top:12px;align-self:start;display:grid;gap:14px;max-height:calc(100vh - 24px);overflow:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
+.drop{border:2px dashed #9fb1c7;border-radius:10px;padding:18px 12px;text-align:center;color:var(--mute);cursor:pointer;background:#f8fafc}
+.drop.on{background:#eaf2fc;border-color:var(--navy)}
+.drop b{color:var(--navy);display:block;font-size:15px}
+.note{font-size:12.5px;color:var(--mute)}
+.safe{font-size:12.5px;color:var(--ok);margin-top:8px}
+.files{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
+.files li{padding:5px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;gap:8px}
+.cands{display:grid;gap:6px;font-size:13px;max-height:330px;overflow:auto}
+.cand{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:start;padding:6px;border:1px solid var(--line);border-radius:8px}
+.cand .v{font-weight:600;word-break:break-word}
+.cand .s{color:var(--mute);font-size:11.5px}
+.cand.used{opacity:.55}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{height:10px;background:#e3e8ef;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--navy),#3d6aa0);width:0;transition:width .3s}
+.miss{font-size:12.5px;margin:8px 0 0;padding-left:18px;max-height:180px;overflow:auto}
+.miss li{cursor:pointer;color:var(--bad)}
+.miss li:hover{text-decoration:underline}
+nav.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+nav.steps button{flex:none;border-radius:20px;font-size:13.5px;padding:7px 13px}
+nav.steps button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
+nav.steps button.done::after{content:" ✓";color:var(--ok)}
+nav.steps button.cur.done::after{color:#9fe3c0}
+.step{display:none}.step.cur{display:block}
+.sec{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.sec>h2{margin:0;background:var(--navy);color:#fff;font-size:15.5px;font-weight:600;padding:10px 14px;display:flex;gap:10px;align-items:center}
+.sec>h2 .lt{background:var(--gold);color:#1f3a5f;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:13px;flex:none}
+.sec .in{padding:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.pcol h4{margin:0 0 8px;font-size:14px;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:4px}
+.fld{display:grid;gap:3px;margin-bottom:10px}
+.fld label{font-size:13px;color:var(--mute)}
+.fld label .req{color:var(--bad)}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1px solid #c3ccd8;border-radius:8px;background:#fff;color:var(--ink);min-height:42px}
+textarea{min-height:64px;resize:vertical}
+.auto{background:var(--auto)!important;border-color:#e2c75a!important}
+.src{font-size:11.5px;color:#8a6d00}
+.err{border-color:var(--bad)!important}
+.errmsg{font-size:12px;color:var(--bad)}
+.info[hidden]{display:none}
+.info{font-size:12.5px;color:var(--navy);background:#eef3fa;border-radius:6px;padding:4px 8px;display:inline-block}
+.q{border-bottom:1px solid var(--line);padding:12px 14px}
+.q:last-child{border-bottom:0}
+.q .t{font-size:14.5px}
+.q .z{font-size:13.5px;color:var(--mute);margin-top:2px}
+.ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+.pa{background:#f7f9fb;border:1px solid var(--line);border-radius:10px;padding:10px}
+.pa .who{font-size:12.5px;color:var(--mute);margin-bottom:6px}
+.yn{display:flex;gap:8px}
+.yn button{flex:1;font-weight:600}
+.yn button.on[data-v=YES]{background:#fdecea;border-color:var(--bad);color:var(--bad)}
+.yn button.on[data-v=NO]{background:#e7f6ee;border-color:var(--ok);color:var(--ok)}
+.pa .more{margin-top:8px;display:none}
+.pa.yes .more{display:block}
+.grp{background:#eef3fa;padding:10px 14px;font-size:14px;color:var(--navy);font-weight:600}
+.grp div{font-weight:400;font-size:13px}
+table.ed{width:100%;border-collapse:collapse;font-size:14px}
+table.ed th{background:var(--navy);color:#fff;font-weight:500;font-size:13px;padding:7px;text-align:left}
+table.ed td{padding:4px;border-bottom:1px solid var(--line)}
+table.ed td input,table.ed td select{min-height:38px;font-size:15px}
+.scroll{overflow-x:auto}
+.confirm{display:flex;gap:10px;align-items:center;background:#fffbea;border:1px solid #ecd98a;border-radius:10px;padding:12px 14px;margin:4px 0 14px;font-weight:600;cursor:pointer}
+.confirm input{width:22px;height:22px;min-height:0}
+.navbtns{display:flex;justify-content:space-between;gap:10px;margin-bottom:30px}
+.na{padding:14px;color:var(--mute);font-style:italic}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0}
+.modal{position:fixed;inset:0;background:rgba(15,25,40,.55);display:none;place-items:center;z-index:50;padding:14px}
+.modal.on{display:grid}
+.modal .box{background:#fff;border-radius:12px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:16px}
+.modal table{border-collapse:collapse;font-size:12.5px;width:100%}
+.modal td,.modal th{border:1px solid var(--line);padding:4px 6px;white-space:nowrap}
+.modal tr.pick{background:#eaf2fc}
+.modal tbody tr{cursor:pointer}
+.in-art #bPrint{display:none}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17202b;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;z-index:60;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.busy{font-size:12.5px;color:var(--navy);margin-top:6px}
+/* ===== A4 replica ===== */
+#printArea{display:grid;gap:18px;justify-items:center}
+#printArea.cap .sheet{width:794px!important;max-width:none!important;box-shadow:none}
+.sheet{background:#fff;color:#111;width:210mm;max-width:100%;min-height:297mm;padding:0 0 10mm;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:9.6pt;line-height:1.35;display:flex;flex-direction:column}
+.sheet .hd{background:#1f3a5f;color:#fff;padding:5mm 12mm 3mm;border-bottom:1mm solid #c9a227}
+.sheet .hd b{font-size:15pt;font-weight:500;display:block}
+.sheet .hd span{font-size:8.5pt;opacity:.85}
+.sheet .bd{padding:3mm 12mm 0;flex:1}
+.sheet .sb{background:#1f3a5f;color:#fff;padding:1.3mm 3mm;margin:2.5mm 0 1.8mm;border-radius:1mm;font-size:10pt}
+.sheet .sb i{font-style:normal;background:#c9a227;color:#1f3a5f;border-radius:50%;display:inline-block;width:5mm;height:5mm;text-align:center;line-height:5mm;margin-right:2mm;font-size:8pt}
+.sheet table{width:100%;border-collapse:collapse;margin-bottom:2mm}
+.sheet td,.sheet th{border:.25mm solid #9aa7b5;padding:1mm 2mm;vertical-align:top;text-align:left}
+.sheet th{background:#1f3a5f;color:#fff;font-weight:500;font-size:8.5pt}
+.sheet .lbl{width:34%;color:#333}
+.sheet .val{color:#0b2a6b;font-weight:600}
+.sheet .qt{font-size:8.4pt}
+.sheet .qz{font-size:7.9pt;color:#555}
+.sheet .bx{width:24%;font-size:8pt;text-align:center}
+.sheet .bx div{color:#555;margin-bottom:1.6mm}
+.sheet .ck{display:inline-block;position:relative;width:1.25em;height:1.25em;border:.3mm solid #333;background:#fff;vertical-align:-.3em;margin-right:.15em}
+.sheet .ck svg{position:absolute;left:-.05em;bottom:-.02em;width:1.5em;height:1.5em;overflow:visible}
+.sheet .det{font-size:8.4pt;color:#0b2a6b}
+.sheet .sig{display:grid;grid-template-columns:repeat(3,1fr);border:.25mm solid #9aa7b5;margin:4mm 12mm 0}
+.sheet .sig>div{padding:8mm 3mm 1.5mm;font-size:8.3pt;border-right:.25mm solid #9aa7b5;position:relative}
+.sheet .sig img.sg{position:absolute;left:50%;transform:translateX(-50%);top:.4mm;height:7.8mm;max-width:88%;object-fit:contain}
+.pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:6px}
+.pad{border:1px solid var(--line);border-radius:10px;padding:10px;background:#f7f9fb}
+.pad b{font-size:13.5px;color:var(--navy)}
+.pad canvas{display:block;width:100%;aspect-ratio:3/1;background:#fff;border:1px dashed #9fb1c7;border-radius:8px;margin:6px 0;touch-action:none;cursor:crosshair}
+.pad .row{justify-content:space-between}
+.pad .st{font-size:12px;color:var(--ok)}
+.sheet .sig>div:last-child{border-right:0}
+.sheet .sig .ln{border-top:.3mm dotted #555;text-align:center;padding-top:1mm;color:#555;margin-bottom:2mm}
+.sheet .sig p{margin:1.2mm 0}
+.sheet .ft{display:flex;justify-content:space-between;font-size:7.5pt;color:#666;border-top:.25mm solid #999;margin:3mm 12mm 0;padding-top:1.5mm}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none}}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}header.top h1{font-size:17px}}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{position:absolute;left:0;top:0;display:block}
+  .sheet{box-shadow:none;page-break-after:always;break-after:page;width:210mm;min-height:297mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>E-Sub Data Form 电子投保资料表格<small>上传文件自动提取 · 分步填写 · 预览打印</small></h1>
+  <span class="pill">🔒 资料只保存在本机浏览器</span>
+  <button class="ghost" id="bDemo">试用示例资料</button>
+  <button class="ghost" id="bClear">清除全部</button>
+</header>
+
+<div class="wrap">
+<aside>
+  <div class="card">
+    <h3>① 上传文件 Upload</h3>
+    <div class="drop" id="drop" tabindex="0"><b>拖放或点击选择文件</b>PDF · Excel / CSV · 图片 (JPG/PNG)<br><span class="note">IC 照片、旧保单、体检报告、客户名单</span></div>
+    <input type="file" id="fileIn" multiple accept=".pdf,.xlsx,.xls,.csv,image/*" hidden>
+    <div class="row" style="margin-top:8px">
+      <label class="note" for="target">提取后填入：</label>
+      <select id="target" style="width:auto;min-height:36px;font-size:14px;padding:4px 8px">
+        <option value="LA">受保人 Life Assured</option>
+        <option value="PR">提名人 Proposer</option>
+      </select>
+    </div>
+    <div class="busy" id="busy"></div>
+    <ul class="files" id="fileList"></ul>
+    <div class="safe">✔ 文件在本机读取，不会上传到任何服务器</div>
+  </div>
+  <div class="card" id="candCard" hidden>
+    <h3>② 提取结果 Extracted</h3>
+    <p class="note" style="margin:0 0 8px">黄色 = 已自动填入（请核对）。已有资料的字段不会被覆盖，可在下面点"替换"。</p>
+    <div class="cands" id="cands"></div>
+  </div>
+  <div class="card">
+    <h3>③ 完成进度</h3>
+    <div class="bar"><i id="pbar"></i></div>
+    <div class="row" style="justify-content:space-between;margin-top:6px"><span class="note" id="ptext"></span></div>
+    <ul class="miss" id="missList"></ul>
+  </div>
+  <div class="card">
+    <h3>保存 / 导出</h3>
+    <div class="row">
+      <button id="bJson">导出 JSON</button>
+      <button id="bJsonIn">导入 JSON</button>
+      <button id="bXlsx">导出 Excel</button>
+      <button class="pri" id="bPdf2">⬇ 下载 PDF</button>
+    </div>
+    <input type="file" id="jsonIn" accept=".json" hidden>
+    <p class="note" style="margin:8px 0 0">资料会自动暂存在此浏览器。导出 JSON 可以稍后继续填写，或转到另一部电脑。</p>
+  </div>
+</aside>
+
+<main>
+  <nav class="steps" id="steps"></nav>
+  <div id="form"></div>
+</main>
+</div>
+
+<div class="modal" id="xlModal"><div class="box">
+  <h3 style="margin:0 0 6px;color:var(--navy)">选择客户资料行 Pick a row</h3>
+  <p class="note" style="margin:0 0 8px">点选一行，然后核对字段对应。标题含"提名人/Proposer"的栏会填入提名人。</p>
+  <div class="scroll" id="xlTable"></div>
+  <div id="xlMap" style="margin-top:10px"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px">
+    <button id="xlCancel">取消</button><button class="pri" id="xlApply">填入表格</button>
+  </div>
+</div></div>
+<div class="modal" id="askModal"><div class="box" style="max-width:420px"><p id="askMsg" style="margin:0 0 14px;white-space:pre-line;font-size:15px"></p><div class="row" style="justify-content:flex-end"><button id="askNo">取消</button><button class="pri" id="askYes">确定</button></div></div></div>
+<div class="modal" id="shareModal"><div class="box" style="max-width:420px;text-align:center"><p style="margin:0 0 4px;font-size:16px;font-weight:600;color:var(--navy)">PDF 已准备好 ✓</p><p class="note" id="shareName" style="margin:0 0 14px;word-break:break-all"></p><div style="display:grid;gap:10px"><button class="gold" id="shareGo">保存到"文件" / 打印 / WhatsApp</button><button id="shareDl">直接下载</button><button id="shareX">关闭</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+
+<script src="lib/html-to-image.js"></script>
+<script src="lib/html2canvas.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script>
+{
+/* ================= SCHEMA ================= */
+const P1 = [
+  ['Name','Full Name','全名',{req:1}],
+  ['NRIC','New NRIC No','新身份证号码',{req:1,nric:1}],
+  ['Address','Address','地址',{req:1,ta:1}],
+  ['Tel','Tel (Home / Mobile)','电话（住家／手机）',{req:1}],
+  ['Work','Nature of Work','工作性质',{req:1}],
+  ['Business','Nature of Business','商业性质'],
+  ['Company','Company Name','公司名称'],
+  ['CompanyAddr','Company Address','公司地址',{ta:1}],
+  ['Income','Annual Income (RM)','年收入',{num:1}],
+  ['Email','Email Address','电邮地址',{email:1}],
+  ['Height','Height (CM)','身高',{num:1,req:1}],
+  ['Weight','Weight (KG)','体重',{num:1,req:1}],
+  ['Marital','Marital Status','婚姻状况',{opt:['Single 单身','Married 已婚','Widowed 丧偶','Divorced 离婚'],req:1}],
+  ['Children','No. of Children','子女人数',{opt:['NIL','1','2','3+']}]
+];
+const WHO = {LA:'受保人 Life Assured',PR:'提名人 Proposer',APP:'申请人 Applicant',COAPP:'联合申请人 Co-Applicant'};
+const Q = [
+ {id:'A1',step:1,sec:'A',det:1,en:'Family History: Have any of your biological parents, brothers or sisters ever suffered from heart disease, stroke, hypertension, diabetes, kidney disease, mental disorders, cancer, hereditary, neurological or congenital disease? If "YES", please give details.',zh:'家庭历史：您的直属亲属（父母、兄弟姐妹）是否曾患心脏疾病、中风、高血压、糖尿病、肾病、精神疾病、癌症、遗传性、神经系统或先天性疾病？若"是"，请详细说明。'},
+ {id:'B1',step:1,sec:'B',ex:[['perday','Cigarettes/cigar per day','每日支数']],en:'1. Have you ever smoked or used any tobacco/nicotine product (e.g. cigarettes, cigar or pipes) in the last 12 months? If "YES", state quantity per day.',zh:'您在过去12个月内是否吸烟或使用任何烟草／尼古丁产品（如香烟、雪茄或烟斗）？若"是"，请注明每日数量。'},
+ {id:'B2',step:1,sec:'B',ex:[['regular','Regular (per week)','经常（每周）'],['social','Social (per week)','社交（每周）']],exAny:1,en:'2. Do you consume alcoholic drinks? If "YES", state average weekly consumption (Regular / Social).',zh:'您是否有饮酒习惯？若"是"，请说明平均每周饮用量（经常／社交性）。'},
+ {id:'B3',step:1,sec:'B',det:1,en:'3. Are you currently receiving medical treatment and/or suffering from physical impairment, infirmity or congenital abnormality? If "YES", please give details.',zh:'您目前是否正在接受医疗治疗，或患有身体损伤、虚弱或先天性异常？若"是"，请详细说明。'},
+ {id:'B4a',step:1,sec:'B',det:1,grp:1,en:'a. Stroke, transient ischemic attack (TIA), brain haemorrhage or injury, epilepsy, convulsion, paralysis, Parkinson\'s, Alzheimer\'s, multiple sclerosis, prolonged dizziness/headache, migraine, cerebral palsy, or other brain/nervous system disorder?',zh:'中风、暂时性脑缺血、脑出血或损伤、癫痫、抽搐、瘫痪、帕金森病、阿尔茨海默病、多发性硬化症、长期头晕/头痛、偏头痛、脑性麻痹或其他脑部／神经系统疾病？'},
+ {id:'B4b',step:1,sec:'B',det:1,en:'b. Depression, anxiety, schizophrenia, suicide attempt, ADHD, autism, Down\'s syndrome, dementia, or any other mental health/psychiatric illness?',zh:'抑郁症、焦虑症、精神分裂症、自杀未遂、注意力不足过动症、自闭症、唐氏综合症、痴呆或其他心理／精神疾病？'},
+ {id:'B4c',step:1,sec:'B',det:1,en:'c. Asthma, bronchitis, tuberculosis (TB), pneumonia, coughing of blood, or any other lung/respiratory disorder? Have you ever been infected with COVID-19?',zh:'哮喘、支气管炎、肺结核、肺炎、咳血或其他肺部／呼吸系统疾病？是否曾感染新冠肺炎（COVID-19）？'},
+ {id:'B4d',step:1,sec:'B',det:1,en:'d. Chest pain, angina, palpitation, irregular heartbeat, coronary artery disease, heart attack, raised cholesterol, hypertension, hypotension, heart valve disorder, cardiomyopathy, congenital heart defect, heart surgery, DVT, varicose veins, or other heart/vascular disorder?',zh:'胸痛、心绞痛、心悸、心律不齐、冠心病、心脏病发作、高胆固醇、高血压、低血压、心瓣膜疾病、心肌病、先天性心脏缺陷、心脏手术、深静脉血栓、静脉曲张或其他心脏／血管疾病？'},
+ {id:'B4e',step:1,sec:'B',det:1,en:'e. Diabetes, abnormal blood sugar, thyroid disease, goitre, thalassaemia, anaemia, haemophilia, or other endocrine/blood/chromosomal/hereditary disorder?',zh:'糖尿病、血糖异常、甲状腺疾病、甲状腺肿、地中海贫血、贫血、血友病或其他内分泌／血液／染色体／遗传性疾病？'},
+ {id:'B4f',step:1,sec:'B',det:1,en:'f. Gastritis, gastric/duodenal ulcer, GERD, colitis, Crohn\'s disease, hernia, fistula, piles, blood in stool, vomiting blood, or other digestive/GI tract disorder?',zh:'胃炎、胃／十二指肠溃疡、胃食管反流病、结肠炎、克罗恩病、疝气、瘘管、痔疮、便血、呕血或其他消化系统／肠胃疾病？'},
+ {id:'B4g',step:1,sec:'B',det:1,en:'g. Jaundice, Hepatitis B or C, gallbladder/biliary stone or obstruction, pancreatitis, or other liver/gallbladder/biliary/pancreas disorder?',zh:'黄疸、乙型或丙型肝炎、胆囊／胆道结石或阻塞、胰腺炎或其他肝／胆囊／胆道／胰腺疾病？'},
+ {id:'B4h',step:1,sec:'B',det:1,en:'h. Kidney/urinary stones, kidney infection, polycystic kidneys, protein or blood in urine, or other kidney/ureter/bladder/urethra/prostate/genital disorder?',zh:'肾／尿道结石、肾感染、多囊肾、尿蛋白或血尿，或其他肾／输尿管／膀胱／尿道／前列腺／生殖器官疾病？'},
+ {id:'B4i',step:1,sec:'B',det:1,en:'i. Cancer, tumour, cyst, lump, growth, lymphoma, leukaemia, melanoma, Hodgkin\'s disease, bone marrow disorder, or any malignant/pre-malignant condition?',zh:'癌症、肿瘤、囊肿、肿块、增生、淋巴瘤、白血病、黑色素瘤、霍奇金病、骨髓疾病或任何恶性／癌前病变？'},
+ {id:'B4j',step:1,sec:'B',det:1,en:'j. Blindness, cataract, glaucoma, impaired sight (excl. long/short-sightedness), impaired hearing/speech, deafness, tonsillitis, deviated nasal septum, chronic rhinitis, sinusitis, nosebleed, sleep apnoea, or other eye/ear/throat/mouth/nose disorder?',zh:'失明、白内障、青光眼、视力受损（不含远视／近视）、听力或言语障碍、耳聋、扁桃体炎、鼻中隔偏曲、慢性鼻炎、鼻窦炎、流鼻血、睡眠呼吸暂停或其他眼／耳／喉／口／鼻疾病？'},
+ {id:'B4k',step:1,sec:'B',det:1,en:'k. Backache, slipped disc, spondylosis, arthritis, rheumatoid arthritis, SLE, osteoporosis, gout, psoriasis, chronic skin disease, or other immune/connective tissue/spine/muscle/bone/joint disorder?',zh:'腰痛、椎间盘突出、脊椎病、关节炎、类风湿性关节炎、红斑狼疮、骨质疏松症、痛风、牛皮癣、慢性皮肤病或其他免疫系统／结缔组织／脊椎／肌肉／骨骼／关节疾病？'},
+ {id:'B4l',step:1,sec:'B',det:1,en:'l. Syphilis, gonorrhoea, venereal disease, HPV infection, or any other sexually transmitted disease?',zh:'梅毒、淋病、性病、人类乳头瘤病毒（HPV）感染或其他性传播疾病？'},
+ {id:'B4m',step:1,sec:'B',det:1,en:'m. Any other illness, disease, disorder, disability, accident, hospitalisation, surgery, or non-routine observation/treatment not mentioned above?',zh:'任何上述未提及的其他疾病、障碍、残疾、意外、住院、手术或非常规检查／治疗？'},
+ {id:'B5',step:1,sec:'B',det:1,en:'5. In the past 5 years, have you had, been advised, or intend to undergo any investigation/screening (incl. blood/urine test, pap smear, mammogram, ultrasound, biopsy, X-ray, CT, MRI, ECG, treadmill ECG, echocardiogram, lung function test, bone density test, angiogram, scope, sleep study)?',zh:'过去5年内，您是否曾接受、被告知或有意接受任何检查／筛查（包括血液或尿液检测、子宫颈抹片、乳房X光、超声波、活检、X光、CT扫描、MRI、心电图、运动心电图、超声心动图、肺功能检查、骨密度检测、血管造影、内窥镜、睡眠检测）？'},
+ {id:'B6',step:1,sec:'B',det:1,en:'6. Are there any other circumstances not already disclosed elsewhere in this form that would render an assurance on your life more hazardous? If in doubt, please disclose.',zh:'是否存在本表格中未披露、但可能增加承保风险的其他情况？如有疑问，请一并披露。'},
+ {id:'B7',step:1,sec:'B',en:'7. Are you presently a bankrupt?',zh:'您目前是否为破产人士？'},
+ {id:'C8',step:2,sec:'F',ex:[['months','Months pregnant','怀孕月数']],en:'8. Are you now pregnant? If "YES", state how many months pregnant.',zh:'您目前是否怀孕？若"是"，请说明怀孕月数。'},
+ {id:'C8b',step:2,sec:'F',det:1,en:'(b) Have you ever had any complications in current or previous pregnancies or childbirth?',zh:'您过去或现在的怀孕／分娩过程中是否曾出现任何并发症？'},
+ {id:'C8c',step:2,sec:'F',det:1,en:'(c) Have you been informed, investigated, treated, or advised treatment for breast lumps, fibroids, ovarian cysts, PCOS, endometriosis, cervicitis, abnormal pap smear(s), or other breast/female organ disorder?',zh:'您是否曾被告知、调查、治疗或被建议治疗乳房肿块、子宫肌瘤、卵巢囊肿、多囊卵巢综合症、子宫内膜异位症、子宫颈炎、异常子宫颈抹片或其他乳房／女性器官疾病？'},
+ {id:'C9',step:2,sec:'K',ex:[['weeks','Gestational period (weeks)','妊娠周数'],['kg','Birth weight (KG)','出生体重']],en:'9. Was the child born premature / less than 37 weeks of gestation? If "YES", state gestational period and birth weight.',zh:'该儿童是否早产／妊娠少于37周出生？若"是"，请说明妊娠周数及出生体重。'},
+ {id:'C9b',step:2,sec:'K',det:1,en:'(b) Has the child been investigated/treated, or have you been advised to seek treatment, for any complications at birth or within the first 30 days (prolonged neonatal jaundice requiring hospitalisation, infection, breathing difficulty, lung disorder, G6PD deficiency, abnormal thyroid test, blood abnormality, fits, congenital disorder/birth defect, developmental abnormality, physical/mental impairment, hearing/eyesight/speech impairment)?',zh:'该儿童在出生后30天内是否曾接受调查／治疗，或被建议就以下情况就医：需住院的长期新生儿黄疸、感染、呼吸困难、肺部疾病、蚕豆症（G6PD缺乏症）、甲状腺检测异常、血液异常、抽搐、先天性疾病／缺陷、发育异常、身体／精神障碍、听力／视力／言语障碍？'},
+ {id:'S1',step:5,sec:'S',rem:1,en:'S1. What is the main purpose of purchasing this policy? (e.g. Protection / Savings / Medical / Education / Retirement / Investment / Legacy Planning)',zh:'购买此保单的主要目的是什么？（如：保障／储蓄／医疗／教育／退休／投资／遗产规划）'},
+ {id:'S2',step:5,sec:'S',rem:1,en:'S2. Have you purchased any insurance policy in the past 12 months? If "YES", please specify the company and type of plan.',zh:'您在过去12个月内是否购买过任何保险保单？若"是"，请注明公司名称及保单类型。'},
+ {id:'S3',step:5,sec:'S',rem:1,en:'S3. Is this policy intended to replace or supplement an existing policy? If replacing, please state the existing policy number.',zh:'此保单是否用于替代或补充现有保单？如属替代，请说明现有保单编号。'},
+ {id:'S4',step:5,sec:'S',en:'S4. Do you understand that this policy may be subject to a free-look period, and that early surrender may result in a loss of premiums paid?',zh:'您是否了解此保单可能设有冷静期，并且提前退保可能导致已缴保费部分或全部损失？'},
+ {id:'S5',step:5,sec:'S',en:'S5. Are you currently aware of and agreeable to the premium amount and the payment term of this policy?',zh:'您目前是否已知悉并同意此保单的保费金额及缴费期？'},
+ {id:'S6',step:5,sec:'S',en:'S6. Has the policy been explained to you in a language you understand?',zh:'此保单内容是否已以您理解的语言向您解释清楚？'}
+];
+const STEPS = ['个人资料','家族与健康','女性 / 儿童','保险·医生·家族','付款·受益人','补充与签名','预览与打印'];
+const E_COLS = [['Company','Company','公司'],['Type','Type','类型'],['PolicyNo','Policy No.','保单号'],['Sum','Sum Assured','保额'],['Year','Year Issued','承保年份']];
+const G_ROWS = [['Father','Father','父亲'],['Mother','Mother','母亲'],['Sibling','Sibling','兄弟姐妹']];
+const G_COLS = [['Age','Age','年龄'],['Health','Health Status','健康状况'],['AgeDeath','Age at Death','逝世年龄'],['Cause','Cause of Death','死因']];
+const J_COLS = [['Name','Name','姓名'],['Rel','Relationship','关系'],['DOB','DOB','出生日期'],['Years','Years to Support','须供养年数'],['Gender','Gender','性别']];
+const OPT = {
+  Mode:['Yearly 年缴','Half-yearly 半年缴','Quarterly 季缴','Monthly 月缴'],
+  Method:['Cash','Cheque','Credit Card','Banker\'s Order','Giro'],
+  Rel:['Self 本人','Spouse 配偶','Parents 父母','Children 子女','Sibling 兄弟姐妹'],
+  SI:['Saving 储蓄','Current 往来'],
+  Gender:['Male 男','Female 女']
+};
+const E_ROWS = 4;
+
+/* ================= STATE ================= */
+const KEY = 'esub-form-v1';
+let D = {}, S = {}, C = {}, same = true, cur = 0, cands = [], files = [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({D,S,C,same,cur})) } catch(e){} };
+try { const o = JSON.parse(localStorage.getItem(KEY)||'null'); if (o) ({D={},S={},C={},same=true,cur=0} = o) } catch(e){}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600) };
+const people = () => same ? ['LA'] : ['LA','PR'];
+
+/* ---- NRIC helpers ---- */
+function fmtNric(v){ const d=String(v||'').replace(/\D/g,''); return d.length===12 ? d.slice(0,6)+'-'+d.slice(6,8)+'-'+d.slice(8) : v }
+function nricInfo(v){
+  const d = String(v||'').replace(/\D/g,''); if (d.length!==12) return null;
+  let yy=+d.slice(0,2), mm=+d.slice(2,4), dd=+d.slice(4,6);
+  const now=new Date(), cy=now.getFullYear()%100;
+  const yr = yy>cy ? 1900+yy : 2000+yy;
+  const dob = new Date(yr,mm-1,dd);
+  if (mm<1||mm>12||dd<1||dd>31||dob.getMonth()!==mm-1) return {bad:1};
+  let age = now.getFullYear()-yr; if (now < new Date(now.getFullYear(),mm-1,dd)) age--;
+  return {dob:`${String(dd).padStart(2,'0')}/${String(mm).padStart(2,'0')}/${yr}`, age, g: (+d[11])%2 ? 'M':'F'};
+}
+const pval = (p,k) => same&&p==='PR' ? '' : D[p+'.'+k];
+const gender = p => { const i=nricInfo(pval(p,'NRIC')); return i&&!i.bad ? i.g : null };
+const laAge = () => { const i=nricInfo(D['LA.NRIC']); return i&&!i.bad ? i.age : null };
+const femaleScope = () => people().filter(p => gender(p)!=='M');
+const childScope = () => { const a=laAge(); return a===null ? 'unknown' : (a<=2 ? 'yes':'no') };
+
+/* ================= RENDER ================= */
+function inp(k, o={}){
+  const v = D[k]??'', auto = S[k] ? ' auto' : '';
+  const src = S[k] ? `<span class="src">来自：${esc(S[k])}</span>` : '';
+  let el;
+  if (o.opt) el = `<select data-k="${k}" class="${auto}"><option value=""></option>${o.opt.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  else if (o.ta) el = `<textarea data-k="${k}" class="${auto}" rows="2">${esc(v)}</textarea>`;
+  else el = `<input data-k="${k}" class="${auto}" value="${esc(v)}"${o.num?' inputmode="decimal"':''}${o.nric?' inputmode="numeric" placeholder="YYMMDD-PB-###G"':''}${o.email?' type="email"':''}${o.ph?` placeholder="${esc(o.ph)}"`:''}>`;
+  return el + src;
+}
+function fld(k, en, zh, o={}){
+  return `<div class="fld" id="f-${k.replace(/\./g,'_')}"><label>${esc(en)} ${esc(zh)}${o.req?' <span class="req">*</span>':''}</label>${inp(k,o)}<span class="errmsg" data-e="${k}"></span>${o.nric?`<span class="info" data-nric="${k}" hidden></span>`:''}</div>`;
+}
+function sec(letter, en, zh, body, extra=''){
+  return `<section class="sec"${extra}><h2><span class="lt">${letter}</span>${esc(en)}　${esc(zh)}</h2>${body}</section>`;
+}
+function qCard(q){
+  const who = q.sec==='S' ? ['APP','COAPP'] : ['LA','PR'];
+  const blocks = who.map(p => {
+    const k = `Q.${q.id}.${p}`, v = D[k]||'';
+    const ex = (q.ex||[]).map(([ek,en,zh]) => fld(`${k}.${ek}`, en, zh, {num:1})).join('');
+    const det = q.det ? fld(`${k}.det`, 'Details', '详细说明（病名、日期、医院、治疗、现况）', {ta:1, req:1}) : '';
+    const rem = q.rem ? fld(`${k}.det`, 'Remarks', '备注 / 说明', {ta:1}) : '';
+    return `<div class="pa${v==='YES'?' yes':''}" data-p="${p}" data-q="${q.id}"><div class="who">${WHO[p]}</div>
+      <div class="yn"><button type="button" data-yn="${k}" data-v="YES" class="${v==='YES'?'on':''}">YES 是</button><button type="button" data-yn="${k}" data-v="NO" class="${v==='NO'?'on':''}">NO 否</button></div>
+      <div class="more">${ex}${det}${rem}</div></div>`;
+  }).join('');
+  return `<div class="q" id="q-${q.id}"><div class="t">${esc(q.en)}</div><div class="z">${esc(q.zh)}</div><div class="ans">${blocks}</div></div>`;
+}
+const confirmBox = i => `<label class="confirm"><input type="checkbox" data-c="${i}"${C[i]?' checked':''}> 我已和客户核对这部分资料 · I have checked this section</label>`;
+const navBtns = i => `<div class="navbtns">${i>0?`<button data-go="${i-1}">← 上一步</button>`:'<span></span>'}${i<STEPS.length-1?`<button class="pri" data-go="${i+1}">下一步 →</button>`:''}</div>`;
+
+function render(){
+  $('#steps').innerHTML = STEPS.map((s,i)=>`<button data-go="${i}" id="st${i}">${i+1}. ${s}</button>`).join('');
+  const st = [];
+  // step 0
+  const pcol = p => `<div class="pcol" data-p="${p}"><h4>${WHO[p]}</h4>${P1.map(([k,en,zh,o={}])=>fld(`${p}.${k}`,en,zh,o)).join('')}</div>`;
+  st[0] = sec('1','Personal Details','个人资料', `<div class="in">
+    <label class="chk" style="margin-bottom:12px"><input type="checkbox" id="sameChk"${same?' checked':''}> 只填受保人 · 提名人部分留空（PDF 里也保持空白）</label>
+    <div class="grid2" id="pgrid">${pcol('LA')}${pcol('PR')}</div></div>`) + confirmBox(0);
+  // step 1
+  const s1 = Q.filter(q=>q.step===1);
+  st[1] = sec('A','Family & Other Personal Information','家庭与其他个人资料', qCard(s1[0])) +
+    sec('B','Health Details and Lifestyle','健康详情与生活方式', s1.slice(1).map(q=> (q.grp?`<div class="grp">4. Have you ever had, been diagnosed with, investigated, treated, or advised to seek medical/surgical treatment for any of the following?<div>您是否曾被诊断、调查、治疗或被建议就以下情况寻求医药或手术治疗：</div></div>`:'') + qCard(q)).join('')) + confirmBox(1);
+  // step 2
+  st[2] = sec('C','For Female Only','仅限女性填写', `<div class="na" id="femNA" hidden>受保人／提名人均为男性（依身份证号码判断），此部分不适用。</div><div id="femQ">${Q.filter(q=>q.sec==='F').map(qCard).join('')}</div>`) +
+    sec('C','For Child (Up to 2 Years Old) Only','仅限2岁以下儿童填写', `<div class="na" id="kidNA" hidden>受保人超过2岁，此部分不适用。</div><div id="kidQ"><div class="grp" id="kidUnk" hidden>请先输入受保人身份证号码；若受保人为2岁以下儿童才需填写。</div>${Q.filter(q=>q.sec==='K').map(qCard).join('')}
+    <div class="q">${fld('C9.details','If any answer above is "YES", indicate Question No. and provide full details','如以上任何答案为"是"，请注明题号并提供详细说明',{ta:1})}</div></div>`) + confirmBox(2);
+  // step 3
+  st[3] = sec('E','Existing Insurance','现有保险', `<div class="in"><p class="note" style="margin-top:0">Do you have any existing insurance, including those now being proposed to other companies? 您是否拥有任何现有保单，包括正向其他公司申请的保单？（没有请留空）</p>
+    <div class="scroll"><table class="ed"><thead><tr><th>#</th>${E_COLS.map(c=>`<th>${c[1]} ${c[2]}</th>`).join('')}</tr></thead><tbody>
+    ${Array.from({length:E_ROWS},(_,r)=>`<tr><td>${r+1}</td>${E_COLS.map(([k])=>`<td>${inp(`E.${r}.${k}`)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`) +
+    sec('F','Regular Doctor','常去的医生', `<div class="in grid2">${['LA','PR'].map(p=>`<div class="pcol" data-p="${p}"><h4>${WHO[p]}</h4>
+      <label class="chk" style="margin-bottom:8px"><input type="checkbox" data-k="F.${p}.none"${D[`F.${p}.none`]?' checked':''}> No regular doctor 没有常去的医生</label>
+      ${fld(`F.${p}.doc`,'Doctor Name & Address','医生姓名及地址',{ta:1})}</div>`).join('')}</div>`) +
+    sec('G','Family History','家族病史', `<div class="in scroll"><table class="ed"><thead><tr><th>Family Member 家庭成员</th>${G_COLS.map(c=>`<th>${c[1]} ${c[2]}</th>`).join('')}</tr></thead><tbody>
+    ${G_ROWS.map(([rk,en,zh])=>`<tr><td>${en} ${zh}</td>${G_COLS.map(([k])=>`<td>${inp(`G.${rk}.${k}`)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`) + confirmBox(3);
+  // step 4
+  st[4] = sec('H','Details of Life Insurance Applied For','所申请人寿保险详情', `<div class="in grid2">
+    ${fld('H.Mode','11(a) Mode of Payment','缴费方式',{opt:OPT.Mode,req:1})}
+    ${fld('H.Method','(b) Method of Payment','付款方式',{opt:OPT.Method,req:1})}
+    ${fld('H.Card','(c) Credit Card No. (VISA / MASTER)','信用卡号码',{ph:'例如 4111 1111 1111 1111',num:1})}
+    ${fld('H.Expiry','Expiry Date','有效期限',{ph:'MM/YY'})}
+    ${fld('H.Holder','(d) Card Holder Name & Bank','持卡人姓名及银行')}
+    ${fld('H.HolderNRIC','Card Holder NRIC','持卡人身份证号码',{nric:1})}
+    ${fld('H.Rel','(f) Relationship to Policy Holder','与保单持有人关系',{opt:OPT.Rel})}
+    ${fld('H.SI','(g) Standing Instruction A/C','自动转账账户',{opt:OPT.SI})}
+    ${fld('H.Bank','Bank Name','银行名称')}
+    ${fld('H.Acc','Bank Account No.','银行账号')}</div>`) +
+    sec('I','Appointment of Nominees','受益人指定', `<div class="in grid2">${[1,2].map(n=>`<div class="pcol"><h4>Nominee ${n} 受益人${n===1?'一':'二'}</h4>
+      ${fld(`I.${n}.Name`,'Full Name','全名',{req:n===1})}${fld(`I.${n}.NRIC`,'New NRIC No.','身份证号码',{nric:1,req:n===1})}${fld(`I.${n}.Rel`,'Relationship','关系',{req:n===1})}</div>`).join('')}</div>`) +
+    sec('J','My Dependants','我的受抚养人', `<div class="in scroll"><table class="ed"><thead><tr><th>#</th>${J_COLS.map(c=>`<th>${c[1]} ${c[2]}</th>`).join('')}</tr></thead><tbody>
+    ${[1,2,3,4,5].map(r=>`<tr><td>${r}</td>${J_COLS.map(([k])=>`<td>${inp(`J.${r}.${k}`, k==='Gender'?{opt:OPT.Gender}:k==='DOB'?{ph:'DD/MM/YYYY'}:{})}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`) + confirmBox(4);
+  // step 5
+  st[5] = sec('S','Supplementary Information for New Policy Application','新保单申请补充资料', `<div class="grp">The following questions help us better understand your insurance needs.<div>以下问题有助我们更准确地了解您的保险需求，以便推荐合适的保险计划。联合申请人如没有可留空。</div></div>${Q.filter(q=>q.sec==='S').map(qCard).join('')}`) +
+    sec('✍','Signature Blocks','签名栏', `<div class="in"><p class="note" style="margin-top:0">受保人和提名人的姓名、身份证号码会自动从第1部分带入每一页签名栏。可以在下面直接签名（用手指、触控笔或鼠标），签名会出现在 PDF 每一页的签名栏；不签就留空，打印后亲笔签署。</p><div class="grid2">
+      ${fld('W.Name','Witness Name','见证人姓名',{req:1})}${fld('W.NRIC','Witness NRIC No','见证人身份证号码',{nric:1,req:1})}</div>
+      <div class="pads">${[['LA','受保人签名 Life Assured'],['PR','提名人签名 Proposer'],['W','见证人签名 Witness']].map(([w,t])=>`<div class="pad"><b>${t}</b><canvas width="600" height="200" data-sig="${w}"></canvas><div class="row"><span class="st" data-sigst="${w}">${D['SIG.'+w]?'✓ 已签名':''}</span><button type="button" data-sigclr="${w}">清除重签</button></div></div>`).join('')}</div></div>`) + confirmBox(5);
+  // step 6
+  st[6] = `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><b style="color:var(--navy)">A4 预览（7页，同原表格顺序）</b><div class="note">按"下载 PDF"直接存成 PDF 文件（7页 A4）。打印时选 A4、边距"无"，并勾选"背景图形"。</div></div>
+    <div class="row"><button class="gold" id="bPdf">⬇ 下载 PDF</button><button id="bPrint">🖨 打印</button></div></div><div class="busy" id="pdfBusy"></div><ul class="miss" id="missList2"></ul></div><div id="printArea"></div>`;
+  $('#form').innerHTML = st.map((h,i)=>`<div class="step" id="step${i}">${h}${navBtns(i)}</div>`).join('');
+  go(cur, true);
+  initPads();
+  refresh();
+}
+
+/* ================= SIGNATURE PADS ================= */
+function initPads(){
+  document.querySelectorAll('canvas[data-sig]').forEach(cv => {
+    const ctx = cv.getContext('2d'), w = cv.dataset.sig;
+    ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b2a6b';
+    if (D['SIG.'+w]) { const im = new Image(); im.onload = () => { const s = Math.min(cv.width/im.width, cv.height/im.height, 1); ctx.drawImage(im,(cv.width-im.width*s)/2,(cv.height-im.height*s)/2,im.width*s,im.height*s) }; im.src = D['SIG.'+w] }
+    let drawing = false, last = null, inked = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width, (e.clientY-r.top)*cv.height/r.height] };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = true; last = pos(e); ctx.beginPath(); ctx.arc(last[0],last[1],1.5,0,7); ctx.fillStyle='#0b2a6b'; ctx.fill(); inked = true });
+    cv.addEventListener('pointermove', e => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p; inked = true });
+    const end = () => { if (!drawing) return; drawing = false; if (inked) { D['SIG.'+w] = trimSig(cv); const s = document.querySelector(`[data-sigst="${w}"]`); if (s) s.textContent = '✓ 已签名'; save() } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
+  });
+}
+function trimSig(cv){
+  const ctx = cv.getContext('2d'), {width:W, height:H} = cv, px = ctx.getImageData(0,0,W,H).data;
+  let x0=W, y0=H, x1=-1, y1=-1;
+  for (let y=0; y<H; y++) for (let x=0; x<W; x++) if (px[(y*W+x)*4+3] > 10) { if (x<x0) x0=x; if (x>x1) x1=x; if (y<y0) y0=y; if (y>y1) y1=y }
+  if (x1<0) return '';
+  const pad = 6; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(W-1,x1+pad); y1=Math.min(H-1,y1+pad);
+  const out = document.createElement('canvas'); out.width = x1-x0+1; out.height = y1-y0+1;
+  out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  return out.toDataURL('image/png');
+}
+
+/* ================= CONDITIONAL + PROGRESS ================= */
+function refresh(){
+  // proposer
+  document.querySelectorAll('[data-p="PR"]').forEach(el => el.hidden = same);
+  const pg = $('#pgrid'); if (pg) pg.style.gridTemplateColumns = same ? 'minmax(0,1fr)' : '';
+  // NRIC info chips
+  document.querySelectorAll('[data-nric]').forEach(el => {
+    const k = el.dataset.nric, i = nricInfo(D[k]);
+    if (!i) { el.hidden = true; return }
+    el.hidden = false;
+    el.textContent = i.bad ? '⚠ 身份证号码日期不正确' : `出生 ${i.dob} · ${i.age} 岁 · ${i.g==='M'?'男 Male':'女 Female'}`;
+  });
+  // female
+  const fs = femaleScope();
+  document.querySelectorAll('#femQ [data-p]').forEach(el => el.hidden = !fs.includes(el.dataset.p));
+  $('#femNA').hidden = fs.length>0; $('#femQ').hidden = fs.length===0;
+  // child
+  const cs = childScope();
+  $('#kidNA').hidden = cs!=='no'; $('#kidQ').hidden = cs==='no'; $('#kidUnk').hidden = cs!=='unknown';
+  document.querySelectorAll('#kidQ [data-p="PR"]').forEach(el => el.hidden = same);
+  // errors
+  document.querySelectorAll('[data-e]').forEach(el => {
+    const k = el.dataset.e, v = D[k]; let m = '';
+    if (v && /NRIC$/.test(k)) { const i=nricInfo(v); if (!i) m='身份证号码应为12位数字'; else if (i.bad) m='身份证号码日期不正确'; }
+    if (v && /Email$/.test(k) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) m='电邮格式不正确';
+    if (v && /\.(Height|Weight|Income)$/.test(k) && isNaN(+String(v).replace(/,/g,''))) m='请只填数字';
+    el.textContent = m;
+    const f = document.querySelector(`[data-k="${k}"]`); if (f) f.classList.toggle('err', !!m);
+  });
+  progress();
+  save();
+}
+function required(){
+  const R = []; // [key, label, step, ok]
+  const add = (k,l,st,ok) => R.push([k,l,st, ok===undefined ? !!String(D[k]??'').trim() : ok]);
+  people().forEach(p => P1.forEach(([k,en,zh,o={}]) => o.req && add(`${p}.${k}`, `${p==='LA'?'受保人':'提名人'} ${zh}`, 0)));
+  const scope = q => {
+    if (q.sec==='S') return ['APP'];
+    if (q.sec==='F') return femaleScope();
+    if (q.sec==='K') return childScope()==='yes' ? people() : [];
+    return people();
+  };
+  Q.forEach(q => scope(q).forEach(p => {
+    const k = `Q.${q.id}.${p}`, nm = `${q.id} ${p==='LA'?'受保人':p==='PR'?'提名人':'申请人'}`;
+    add(k, `${nm} 未选 YES/NO`, q.step);
+    if (D[k]==='YES') {
+      if (q.det) add(`${k}.det`, `${nm} 需填详细说明`, q.step);
+      if (q.ex && !q.exAny) q.ex.forEach(([ek,,zh]) => add(`${k}.${ek}`, `${nm} ${zh}`, q.step));
+      if (q.exAny) add(`${k}.${q.ex[0][0]}`, `${nm} 饮用量`, q.step, q.ex.some(([ek]) => String(D[`${k}.${ek}`]??'').trim()));
+    }
+  }));
+  add('H.Mode','缴费方式',4); add('H.Method','付款方式',4);
+  add('I.1.Name','受益人一 全名',4); add('I.1.NRIC','受益人一 身份证号码',4); add('I.1.Rel','受益人一 关系',4);
+  add('W.Name','见证人姓名',5); add('W.NRIC','见证人身份证号码',5);
+  for (let i=0;i<6;i++) R.push([`C${i}`, `第${i+1}步「${STEPS[i]}」未勾选核对`, i, !!C[i]]);
+  return R;
+}
+function progress(){
+  const R = required(), ok = R.filter(r=>r[3]).length, miss = R.filter(r=>!r[3]);
+  $('#pbar').style.width = (ok/R.length*100).toFixed(0)+'%';
+  $('#ptext').textContent = miss.length ? `${ok} / ${R.length} 项完成 · 尚缺 ${miss.length} 项` : '✅ 全部完成，可以打印';
+  const html = miss.slice(0,40).map(([k,l,st])=>`<li data-jump="${st}|${k}">${esc(l)}</li>`).join('') + (miss.length>40?`<li>…还有 ${miss.length-40} 项</li>`:'');
+  $('#missList').innerHTML = html;
+  const m2 = $('#missList2'); if (m2) m2.innerHTML = miss.length ? html : '';
+  for (let i=0;i<6;i++){ const b=$('#st'+i); if (b) b.classList.toggle('done', R.filter(r=>r[2]===i).every(r=>r[3])) }
+}
+function go(i, quiet){
+  cur = +i;
+  document.querySelectorAll('.step').forEach((s,j)=>s.classList.toggle('cur', j===cur));
+  document.querySelectorAll('nav.steps button').forEach((b,j)=>b.classList.toggle('cur', j===cur));
+  if (cur===6) buildPrint();
+  if (!quiet) window.scrollTo({top:0,behavior:'smooth'});
+  save();
+}
+
+/* ================= EVENTS ================= */
+const MONEY = /(\.Income|^E\.\d+\.Sum)$/;
+function commaLive(el){
+  const raw = el.value, pos = el.selectionStart ?? raw.length;
+  const digitsBefore = raw.slice(0,pos).replace(/[^\d.]/g,'').length;
+  let [i, ...d] = raw.replace(/[^\d.]/g,'').split('.');
+  i = i.replace(/^0+(?=\d)/,'');
+  const out = (i ? Number(i).toLocaleString('en-US') : (d.length?'0':'')) + (d.length ? '.' + d.join('').slice(0,2) : '');
+  if (out === raw) return;
+  el.value = out;
+  let n = 0, p = 0; while (p < out.length && n < digitsBefore) { if (/[\d.]/.test(out[p])) n++; p++ }
+  try { el.setSelectionRange(p,p) } catch(e){}
+}
+const fmtMoney = v => { const s = String(v??'').replace(/[^\d.]/g,''); if (!s) return v; const [i,d] = s.split('.'); return Number(i||0).toLocaleString('en-US') + (d!==undefined ? '.'+d.slice(0,2) : '') };
+document.addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  if (MONEY.test(k) && e.target.tagName==='INPUT') commaLive(e.target);
+  D[k] = e.target.type==='checkbox' ? e.target.checked : e.target.value;
+  if (S[k]) { delete S[k]; e.target.classList.remove('auto'); const s=e.target.nextElementSibling; if (s&&s.classList.contains('src')) s.remove(); }
+  refresh();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.k && /NRIC$/.test(t.dataset.k)) { t.value = fmtNric(t.value); D[t.dataset.k]=t.value; refresh(); }
+  if (t.id==='sameChk') { same = t.checked; refresh(); }
+  if (t.dataset.c!==undefined) { C[t.dataset.c] = t.checked; refresh(); }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,li[data-jump]'); if (!t) return;
+  if (t.dataset.go!==undefined) go(t.dataset.go);
+  if (t.dataset.yn) {
+    const k = t.dataset.yn; D[k] = D[k]===t.dataset.v ? '' : t.dataset.v;
+    const pa = t.closest('.pa'); pa.classList.toggle('yes', D[k]==='YES');
+    pa.querySelectorAll('.yn button').forEach(b=>b.classList.toggle('on', b.dataset.v===D[k]));
+    refresh();
+  }
+  if (t.dataset.jump) {
+    const [st,k] = t.dataset.jump.split('|'); go(st);
+    setTimeout(()=>{ const f=document.querySelector(`[data-k="${k}"],[data-yn="${k}"],[data-c="${k.slice(1)}"]`); if (f){ f.scrollIntoView({block:'center',behavior:'smooth'}); f.focus({preventScroll:true}) } }, 60);
+  }
+  if (t.dataset.sigclr) { const w=t.dataset.sigclr, cv=document.querySelector(`canvas[data-sig="${w}"]`); cv.getContext('2d').clearRect(0,0,cv.width,cv.height); delete D['SIG.'+w]; const s=document.querySelector(`[data-sigst="${w}"]`); if (s) s.textContent=''; save(); }
+  if (t.id==='bPrint') { buildPrint(); window.print(); }
+  if (t.id==='bPdf' || t.id==='bPdf2') makePdf(t);
+  if (t.dataset.apply!==undefined) applyCand(+t.dataset.apply, true);
+});
+
+/* ================= EXTRACTION ================= */
+// order matters: more specific first
+const KEYS = [
+  ['CompanyAddr','company address|office address|employer address|alamat (?:syarikat|majikan|pejabat)|公司地址|办公地址'],
+  ['Company','company name|company|employer|nama syarikat|syarikat|majikan|公司名称|公司|雇主'],
+  ['Business','nature of business|business|industry|perniagaan|industri|商业性质|行业'],
+  ['Work','nature of work|occupation|job title|job|designation|position|pekerjaan|jawatan|职业|工作性质|工作|职位'],
+  ['Address','home address|residential address|correspondence address|address|alamat|地址|住址'],
+  ['NRIC','new nric no|new nric|nric no|nric|mykad|ic no|i/c no|i/c|ic|no\\.? ?k/?p|kad pengenalan|身份证号码|身份证'],
+  ['Email','e-?mail address|e-?mail|emel|电邮|邮箱'],
+  ['Tel','tel|telephone|phone|mobile|handphone|h/?p|contact no|no\\.? ?tel|电话|手机|联络'],
+  ['Income','annual income|yearly income|monthly income|income|salary|pendapatan|gaji|年收入|收入|月薪|薪水'],
+  ['Height','height|tinggi|身高'],
+  ['Weight','weight|berat|体重'],
+  ['Marital','marital status|marital|status perkahwinan|婚姻状况|婚姻'],
+  ['Children','no\\.? of children|children|bilangan anak|anak|子女人数|子女'],
+  ['Name','full name|name|nama penuh|nama|姓名|全名|名字|客户名'],
+];
+const KEYRX = KEYS.map(([k,s]) => [k, new RegExp('^(?:'+s+')(?![a-z])','i')]);
+const PRX = /^(?:proposer|policy ?owner|payor|pemilik polisi|pencadang|提名人|投保人|保单持有人)\s*[-–:]?\s*/i;
+const LARX = /^(?:life assured|insured|orang diinsuranskan|受保人|被保人)\s*[-–:]?\s*/i;
+function labelKey(raw){
+  let l = String(raw).trim().replace(/^[\d.()a-z]{1,4}[.)]\s+/i,'').replace(/[*]/g,'').trim();
+  let person = null;
+  if (PRX.test(l)) { person='PR'; l=l.replace(PRX,'') } else if (LARX.test(l)) { person='LA'; l=l.replace(LARX,'') }
+  l = l.replace(/[（(].*?[)）]/g,'').trim();
+  for (const [k,rx] of KEYRX) if (rx.test(l)) return {k, person};
+  return null;
+}
+const MAR = v => /single|bujang|单身|未婚/i.test(v)?'Single 单身':/married|berkahwin|已婚/i.test(v)?'Married 已婚':/widow|balu|duda|丧偶/i.test(v)?'Widowed 丧偶':/divorc|bercerai|离婚/i.test(v)?'Divorced 离婚':'';
+function clean(k, v){
+  v = String(v).trim().replace(/\s{2,}/g,' ');
+  if (k==='NRIC') { const m=v.match(/\d{6}\s*-?\s*\d{2}\s*-?\s*\d{4}/); return m?fmtNric(m[0]):'' }
+  if (/Income|Height|Weight/.test(k)) { const m=v.replace(/,/g,'').match(/\d+(?:\.\d+)?/); return m ? (k==='Income' ? fmtMoney(m[0]) : m[0]) : '' }
+  if (k==='Marital') return MAR(v);
+  if (k==='Children') { if (/nil|tiada|无|没有|^0$/i.test(v)) return 'NIL'; const n=parseInt(v); return n>=3?'3+':n?String(n):'' }
+  if (k==='Email') { const m=v.match(/[^\s@]+@[^\s@]+\.[^\s@,;]+/); return m?m[0]:'' }
+  return v.replace(/^[:：\-–\s]+/,'');
+}
+const COMPANIES = ['Great Eastern','AIA','Prudential','Allianz','Etiqa','Tokio Marine','Zurich','Hong Leong','Manulife','Sun Life','FWD','AmMetLife','MetLife','Generali','Takaful Malaysia','Syarikat Takaful','Gibraltar BSN','Chubb','AXA','Lonpac','Berjaya Sompo','MSIG','Liberty','RHB','Public Mutual','Pacific & Orient'];
+const TYPES = [['investment-linked|investment linked|ILP|投资','Investment-linked'],['medical|hospital|医药|医疗','Medical'],['critical illness|严重疾病|危疾','Critical Illness'],['personal accident|意外','Personal Accident'],['endowment|savings|储蓄','Endowment'],['whole life|终身','Whole Life'],['term|定期','Term'],['takaful','Takaful'],['life|人寿','Life']];
+
+function parseText(text, src){
+  const out = [];
+  const lines = text.split(/\r?\n/).map(s=>s.replace(/ /g,' ').trimEnd()).filter(s=>s.trim());
+  const got = {};
+  const push = (k, v, person) => { v = clean(k,v); if (!v) return; const id=(person||'')+k+'|'+v; if (got[id]) return; got[id]=1; out.push({k, v, person, src}) };
+  lines.forEach((ln, i) => {
+    let m = ln.match(/^\s*([^:：]{1,45}?)\s*[:：]\s*(.*)$/) || ln.match(/^\s*(.{1,40}?)\s{2,}(.+)$/);
+    if (!m) return;
+    const lk = labelKey(m[1]); if (!lk) return;
+    let v = m[2];
+    if (lk.k==='Address' || lk.k==='CompanyAddr') { // join continuation lines
+      for (let j=i+1; j<Math.min(i+4,lines.length); j++) {
+        const nx = lines[j]; if (/[:：]/.test(nx) || labelKey(nx.split(/\s{2,}/)[0])) break;
+        v += ', ' + nx.trim(); if (/\b\d{5}\b/.test(nx)) break;
+      }
+      if (!v.trim()) return;
+    }
+    if (!v.trim() && lines[i+1] && !/[:：]/.test(lines[i+1])) v = lines[i+1];
+    push(lk.k, v, lk.person);
+  });
+  const all = lines.join('\n');
+  // NRIC anywhere
+  const nr = [...all.matchAll(/(?<!\d)(\d{6})\s*-\s*(\d{2})\s*-\s*(\d{4})(?!\d)|(?<!\d)(\d{12})(?!\d)/g)].map(m=>fmtNric(m[0].replace(/\s/g,''))).filter(n=>{const i=nricInfo(n);return i&&!i.bad});
+  if (!out.some(c=>c.k==='NRIC') && nr[0]) push('NRIC', nr[0]);
+  // MyKad heuristic: name + address after the NRIC line
+  if (nr[0] && !out.some(c=>c.k==='Name')) {
+    const idx = lines.findIndex(l => l.replace(/\s/g,'').includes(nr[0]) || l.replace(/\D/g,'').includes(nr[0].replace(/\D/g,'')));
+    if (idx>=0) {
+      const after = lines.slice(idx+1).map(s=>s.trim()).filter(s => !/kad pengenalan|mykad|malaysia|identity|warganegara|islam|lelaki|perempuan/i.test(s));
+      const nm = after.findIndex(s => /^[A-Z@'\/.\- ]{4,}$/.test(s) && /[A-Z]{2,}/.test(s));
+      if (nm>=0) {
+        let name = after[nm]; if (after[nm+1] && /^(BIN|BINTI|A\/L|A\/P|@)\b/.test(after[nm+1])) { name += ' '+after[nm+1]; }
+        push('Name', name);
+        const addr = [];
+        for (let j=nm+1; j<after.length && addr.length<5; j++) { if (/^(BIN|BINTI|A\/L|A\/P)\b/.test(after[j]) && j===nm+1) continue; addr.push(after[j]); if (/\b\d{5}\b/.test(after[j])) break; }
+        const st = after[nm+1+addr.length + (after[nm+1]&&/^(BIN|BINTI|A\/L|A\/P)\b/.test(after[nm+1])?1:0)];
+        if (st && /^(JOHOR|KEDAH|KELANTAN|MELAKA|NEGERI SEMBILAN|PAHANG|PERAK|PERLIS|PULAU PINANG|PENANG|SABAH|SARAWAK|SELANGOR|TERENGGANU|W\.?P\.?.*|WILAYAH.*|KUALA LUMPUR|PUTRAJAYA|LABUAN)$/i.test(st)) addr.push(st);
+        if (addr.length && addr.some(a=>/\b\d{5}\b/.test(a))) push('Address', addr.join(', '));
+      }
+    }
+  }
+  if (!out.some(c=>c.k==='Email')) { const m=all.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/); if (m) push('Email', m[0]) }
+  if (!out.some(c=>c.k==='Tel')) { const m=all.match(/(?<!\d)(?:\+?6?0)1\d[-\s]?\d{3,4}[-\s]?\d{4}(?!\d)/); if (m) push('Tel', m[0]) }
+  if (!out.some(c=>c.k==='Height')) { const m=all.match(/(?<![\d.])(1\d{2}|[5-9]\d)(?:\.\d)?\s?(?:cm|CM|公分|厘米)/); if (m) push('Height', m[0]) }
+  if (!out.some(c=>c.k==='Weight')) { const m=all.match(/(?<![\d.])(\d{2,3}(?:\.\d)?)\s?(?:kg|KG|Kg|公斤)/); if (m) push('Weight', m[0]) }
+  // existing policy
+  const pol = all.match(/(?:policy\s*(?:no|number)|no\.?\s*polisi|保单(?:号码|号|编号))\.?\s*[:：]?\s*([A-Z0-9][A-Z0-9\-\/]{4,})/i);
+  if (pol) {
+    const row = {PolicyNo: pol[1]};
+    const co = COMPANIES.find(c => new RegExp(c.replace(/[&]/g,'\\&'),'i').test(all)); if (co) row.Company = co;
+    const ty = TYPES.find(([rx]) => new RegExp(rx,'i').test(all)); if (ty) row.Type = ty[1];
+    const sa = all.match(/(?:sum assured|sum insured|basic sum|jumlah (?:diinsuranskan|perlindungan)|保额)\s*[:：]?\s*(?:RM\s*)?([\d,]+(?:\.\d{2})?)/i); if (sa) row.Sum = 'RM '+sa[1];
+    const yr = all.match(/(?:commencement|issue|effective|inception|risk)\s*date[^\n\d]*?(?:\d{1,2}[\/\-.\s]\w{2,9}[\/\-.\s])?((?:19|20)\d{2})/i) || all.match(/(?:生效|承保|签发)日期[^\d]*((?:19|20)\d{2})/);
+    if (yr) row.Year = yr[1];
+    out.push({k:'_E', v: row, src});
+  }
+  return out;
+}
+
+const FLABEL = Object.fromEntries(P1.map(([k,en,zh])=>[k, zh]));
+function candTarget(c){ return c.person || $('#target').value }
+function applyCand(i, force){
+  const c = cands[i]; if (!c) return false;
+  if (c.k==='_E') {
+    let r = 0; while (r<E_ROWS && E_COLS.some(([k])=>D[`E.${r}.${k}`])) { if (D[`E.${r}.PolicyNo`]===c.v.PolicyNo) { c.used=1; return true } r++ }
+    if (r>=E_ROWS) return false;
+    Object.entries(c.v).forEach(([k,v]) => { D[`E.${r}.${k}`]=v; S[`E.${r}.${k}`]=c.src });
+    c.used = 1; return true;
+  }
+  const p = candTarget(c); if (p==='PR' && same) { same=false }
+  const key = `${p}.${c.k}`;
+  if (D[key] && String(D[key]).trim() && !force) return false;
+  D[key] = c.v; S[key] = c.src; c.used = 1;
+  if (force) { render(); toast('已替换：'+FLABEL[c.k]) }
+  return true;
+}
+function showCands(){
+  $('#candCard').hidden = !cands.length;
+  $('#cands').innerHTML = cands.map((c,i) => {
+    if (c.k==='_E') return `<div class="cand${c.used?' used':''}"><span>📄</span><div><div class="s">现有保单 → 第E部分</div><div class="v">${esc(Object.values(c.v).join(' · '))}</div><div class="s">${esc(c.src)}</div></div></div>`;
+    const p = candTarget(c), key=`${p}.${c.k}`, has = D[key] && D[key]!==c.v;
+    return `<div class="cand${c.used&&!has?' used':''}"><span>${c.used&&!has?'✓':'•'}</span><div><div class="s">${p==='PR'?'提名人':'受保人'} · ${esc(FLABEL[c.k])}</div><div class="v">${esc(c.v)}</div><div class="s">${esc(c.src)}</div>${has?`<button data-apply="${i}" style="margin-top:4px;min-height:32px;padding:4px 10px;font-size:13px">替换现有资料</button>`:''}</div></div>`;
+  }).join('');
+}
+function ingest(list){
+  let n = 0;
+  list.forEach(c => { cands.push(c); if (applyCand(cands.length-1, false)) n++ });
+  render(); showCands();
+  toast(n ? `已自动填入 ${n} 项，请核对黄色字段` : '没有新的字段可填（可能已有资料或未能识别）');
+}
+
+/* ---- file readers ---- */
+const busy = m => $('#busy').textContent = m||'';
+const libMissing = n => { toast(`无法载入 ${n}（需要网络连接一次）`); busy(''); };
+function loadTess(){ return window.Tesseract ? Promise.resolve() : new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s) }) }
+async function ocr(img, name){
+  busy('载入文字识别工具…（需要网络）'); try { await loadTess() } catch(e){}
+  if (!window.Tesseract) return libMissing('OCR'), '';
+  const r = await Tesseract.recognize(img, 'eng+chi_sim', { logger: m => m.status==='recognizing text' && busy(`识别文字中 ${name} … ${Math.round(m.progress*100)}%`) });
+  return r.data.text;
+}
+async function readPdf(file){
+  if (!window.pdfjsLib) return libMissing('PDF 读取器'), '';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+  let text = '';
+  for (let p=1; p<=Math.min(pdf.numPages,20); p++) {
+    busy(`读取 PDF 第 ${p}/${pdf.numPages} 页…`);
+    const page = await pdf.getPage(p), tc = await page.getTextContent();
+    const rows = {};
+    tc.items.forEach(it => { if (!it.str.trim()) return; const y=Math.round(it.transform[5]/3); (rows[y]=rows[y]||[]).push(it) });
+    const pt = Object.keys(rows).sort((a,b)=>b-a).map(y => { const r=rows[y].sort((a,b)=>a.transform[4]-b.transform[4]); let s='', end=null;
+      r.forEach(it => { const x=it.transform[4]; s += end===null ? it.str : (x-end>12 ? '   ' : (x-end>1.5?' ':'')) + it.str; end = x + it.width }); return s }).join('\n');
+    if (pt.replace(/\s/g,'').length < 25) { // scanned page → OCR
+      const vp = page.getViewport({scale:2}), cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      await page.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise;
+      text += '\n' + await ocr(cv, `${file.name} p${p}`);
+    } else text += '\n' + pt;
+  }
+  return text;
+}
+let xl = null;
+async function readExcel(file){
+  if (!window.XLSX) return libMissing('Excel 读取器');
+  const wb = XLSX.read(await file.arrayBuffer());
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:false}).filter(r=>r.some(c=>String(c).trim()));
+  if (rows.length < 1) return toast('Excel 是空的');
+  // vertical "label | value" sheet?
+  const vertical = rows.every(r => r.filter(c=>String(c).trim()).length<=2) && rows.filter(r=>labelKey(r[0])).length>=2;
+  if (vertical) return ingest(parseText(rows.map(r=>`${r[0]}: ${r.slice(1).join(' ')}`).join('\n'), file.name));
+  const hdr = rows[0].map(String);
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY+'-map')||'{}') } catch(e){}
+  const map = hdr.map(h => saved[h] ?? (()=>{ const lk=labelKey(h); return lk ? (lk.person||'LA')+'.'+lk.k : '' })());
+  xl = {name:file.name, hdr, rows:rows.slice(1), map, pick:0};
+  showXl();
+}
+function showXl(){
+  const opts = ['', ...['LA','PR'].flatMap(p=>P1.map(([k,,zh])=>`${p}.${k}|${p==='LA'?'受保人':'提名人'} ${zh}`))];
+  $('#xlTable').innerHTML = `<table><thead><tr><th></th>${xl.hdr.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${xl.rows.slice(0,200).map((r,i)=>`<tr data-row="${i}" class="${i===xl.pick?'pick':''}"><td>${i===xl.pick?'●':''}</td>${xl.hdr.map((_,j)=>`<td>${esc(r[j]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  $('#xlMap').innerHTML = `<b style="font-size:13px">字段对应 Column → field</b><div class="grid2" style="margin-top:6px">${xl.hdr.map((h,j)=>`<label class="note">${esc(h)}<select data-map="${j}" style="min-height:34px;font-size:14px;padding:4px">${opts.map(o=>{const [v,l]=o.split('|');return `<option value="${v}"${v===xl.map[j]?' selected':''}>${l||'（不使用）'}</option>`}).join('')}</select></label>`).join('')}</div>`;
+  $('#xlModal').classList.add('on');
+}
+$('#xlTable').addEventListener('click', e => { const tr=e.target.closest('tr[data-row]'); if (tr){ xl.pick=+tr.dataset.row; showXl() } });
+$('#xlMap').addEventListener('change', e => { if (e.target.dataset.map!==undefined) xl.map[+e.target.dataset.map]=e.target.value });
+$('#xlCancel').onclick = () => $('#xlModal').classList.remove('on');
+$('#xlApply').onclick = () => {
+  const r = xl.rows[xl.pick] || [], list = [];
+  try { localStorage.setItem(KEY+'-map', JSON.stringify(Object.fromEntries(xl.hdr.map((h,j)=>[h,xl.map[j]])))) } catch(e){}
+  xl.map.forEach((m,j) => { if (!m || !String(r[j]??'').trim()) return; const [p,k]=m.split('.'); const v=clean(k, r[j]); if (v) list.push({k, v, person:p, src:`${xl.name} 第${xl.pick+2}行`}) });
+  $('#xlModal').classList.remove('on');
+  ingest(list);
+};
+async function handleFiles(fl){
+  for (const f of fl) {
+    const li = {name:f.name, st:'处理中…'}; files.push(li); listFiles();
+    try {
+      if (/\.(xlsx|xls|csv)$/i.test(f.name)) { await readExcel(f); li.st='✓ Excel' }
+      else if (/\.pdf$/i.test(f.name) || f.type==='application/pdf') { const t = await readPdf(f); const c=parseText(t, f.name); li.st=`✓ ${c.length} 项`; ingest(c) }
+      else if (f.type.startsWith('image/')) { const t = await ocr(f, f.name); const c=parseText(t, f.name); li.st=`✓ ${c.length} 项`; ingest(c) }
+      else li.st='不支持的格式';
+    } catch(err) { console.error(err); li.st='⚠ 读取失败'; toast('读取失败：'+f.name) }
+    busy(''); listFiles();
+  }
+}
+const listFiles = () => $('#fileList').innerHTML = files.map(f=>`<li><span>${esc(f.name)}</span><span class="note">${esc(f.st)}</span></li>`).join('');
+const drop = $('#drop');
+drop.onclick = () => $('#fileIn').click();
+drop.onkeydown = e => (e.key==='Enter'||e.key===' ') && $('#fileIn').click();
+$('#fileIn').onchange = e => { handleFiles([...e.target.files]); e.target.value='' };
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('on') }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('on') }));
+drop.addEventListener('drop', e => handleFiles([...e.dataTransfer.files]));
+$('#target').onchange = showCands;
+
+/* ================= PRINT REPLICA ================= */
+function maskCard(v){ const d=String(v||'').replace(/\D/g,''); return d.length>4 ? '**** **** **** '+d.slice(-4) : v||'' }
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5l5.5 6L22 3" fill="none" stroke="#0b2a6b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ckb = on => `<span class="ck">${on ? TICK : ''}</span>`;
+function buildPrint(){
+  const v = k => esc(D[k]??''), pv = (p,k) => esc(pval(p,k)??'');
+  const box = (k,p) => { const a = same&&p==='PR' ? '' : D[`Q.${k}.${p}`]; return `${ckb(a==='YES')} YES　${ckb(a==='NO')} NO` };
+  const qrow = q => {
+    const who = q.sec==='S' ? ['APP','COAPP'] : ['LA','PR'];
+    const dets = who.map(p => { const b=`Q.${q.id}.${p}`; if (D[b]!=='YES' || (same&&p==='PR')) return '';
+      const parts = [...(q.ex||[]).map(([ek,en])=>D[`${b}.${ek}`]?`${en}: ${D[`${b}.${ek}`]}`:''), D[`${b}.det`]||''].filter(Boolean);
+      return parts.length ? `<div class="det">${p==='PR'?'Proposer 提名人':p==='LA'?'Life Assured 受保人':WHO[p]}: ${esc(parts.join(' · '))}</div>` : '' }).join('');
+    return `<tr><td class="qt">${esc(q.en)}<div class="qz">${esc(q.zh)}</div>${dets}</td>${who.map(p=>`<td class="bx"><div>${p==='LA'?'Life Assured 受保人':p==='PR'?'Proposer 提名人':WHO[p]}</div>${box(q.id,p)}</td>`).join('')}</tr>`;
+  };
+  const qtab = ids => `<table>${Q.filter(q=>ids.includes(q.id)).map(qrow).join('')}</table>`;
+  const sb = (l,t) => `<div class="sb"><i>${l}</i>${t}</div>`;
+  const sig = `<div class="sig">${[['Life Assured 受保人','LA'],['Proposer 提名人','PR'],['Witness 见证人','W']].map(([t,p])=>`<div>${D['SIG.'+p]?`<img class="sg" src="${D['SIG.'+p]}" alt="">`:''}<div class="ln">Signature of ${t}签名</div><p>Name 姓名: <b>${p==='W'?v('W.Name'):pv(p,'Name')}</b></p><p>NRIC No 身份证号: <b>${p==='W'?v('W.NRIC'):pv(p,'NRIC')}</b></p></div>`).join('')}</div>`;
+  const page = (n, body) => `<div class="sheet"><div class="hd"><b>E-SUB DATA FORM</b><span>电子投保资料表格 / Insurance Application Data Form · Great Eastern · Confidential / 机密文件</span></div><div class="bd">${body}</div>${sig}<div class="ft"><span>E-Sub Data Form · 个人资料属机密，仅供核保用途 / Strictly confidential, for underwriting use only</span><span>Page ${n}</span></div></div>`;
+  const p1 = `${sb('1','Personal Details　个人资料')}<table style="table-layout:fixed"><colgroup><col style="width:34%"><col style="width:33%"><col style="width:33%"></colgroup><tr><th>Field 项目</th><th>Life Assured 受保人</th><th>Proposer 提名人</th></tr>
+    ${P1.map(([k,en,zh],i)=>`<tr><td class="lbl">${i<2?i+1:i<4?i+1:i<10?'5('+'abcdef'[i-4]+')':i-4} ${en} ${zh}</td><td class="val">${pv('LA',k)}</td><td class="val">${pv('PR',k)}</td></tr>`).join('')}</table>
+    ${sb('A','Family &amp; Other Personal Information　家庭与其他个人资料')}${qtab(['A1'])}`;
+  const p2 = `${sb('B','Health Details and Lifestyle　健康详情与生活方式')}${qtab(['B1','B2','B3'])}<table><tr><td class="qt"><b>4. Have you ever had, been diagnosed with, investigated, treated, or advised to seek medical/surgical treatment for any of the following?</b><div class="qz">您是否曾被诊断、调查、治疗或被建议就以下情况寻求医药或手术治疗：</div></td></tr></table>${qtab(['B4a','B4b','B4c','B4d'])}`;
+  const p3 = `${sb('B',"Health Details and Lifestyle (cont'd)　健康详情与生活方式（续）")}${qtab(['B4e','B4f','B4g','B4h','B4i','B4j','B4k','B4l','B4m'])}`;
+  const p4 = `${sb('B',"Health Details (cont'd)　健康详情（续）")}${qtab(['B5','B6','B7'])}${sb('C','For Female Only　仅限女性填写')}${qtab(['C8','C8b','C8c'])}`;
+  const p5 = `${sb('C','For Child (Up to 2 Years Old) Only　仅限2岁以下儿童填写')}${qtab(['C9','C9b'])}<table><tr><td class="qt">If any answer above is "YES", please indicate Question No. and provide full details 如以上任何答案为"是"，请注明题号并提供详细说明<div class="det">${v('C9.details')}</div></td></tr></table>
+    ${sb('E','Existing Insurance　现有保险')}<table><tr>${E_COLS.map(c=>`<th>${c[1]} ${c[2]}</th>`).join('')}</tr>${Array.from({length:E_ROWS},(_,r)=>r).filter(r=>r<2||E_COLS.some(([k])=>D[`E.${r}.${k}`])).map(r=>`<tr>${E_COLS.map(([k])=>`<td class="val">${v(`E.${r}.${k}`)}&nbsp;</td>`).join('')}</tr>`).join('')}</table>
+    ${sb('F','Regular Doctor　常去的医生')}<table><tr>${['LA','PR'].map(p=>{const kp=p, blank=same&&p==='PR'; return `<td style="width:50%">${p==='LA'?'Life Assured – Doctor Name &amp; Address 受保人 - 医生姓名及地址':'Proposer – Doctor Name &amp; Address 提名人 - 医生姓名及地址'}<div class="val">${blank?'':esc(D[`F.${kp}.doc`]||'')}&nbsp;</div>${ckb(!blank&&D[`F.${kp}.none`])} No regular doctor 没有常去的医生</td>`}).join('')}</tr></table>
+    ${sb('G','Family History　家族病史')}<table><tr><th>Family Member 家庭成员</th>${G_COLS.map(c=>`<th>${c[1]} ${c[2]}</th>`).join('')}</tr>${G_ROWS.map(([rk,en,zh])=>`<tr><td>${en} ${zh}</td>${G_COLS.map(([k])=>`<td class="val">${v(`G.${rk}.${k}`)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const p6 = `${sb('H','Details of Life Insurance Applied For　所申请人寿保险详情')}<table>
+    <tr><td colspan="2">11(a) Mode of Payment 缴费方式: <span class="val">${v('H.Mode')}</span></td></tr>
+    <tr><td colspan="2">(b) Method of Payment 付款方式: <span class="val">${v('H.Method')}</span></td></tr>
+    <tr><td>(c) Credit Card No. (VISA / MASTER) 信用卡号码: <span class="val">${v('H.Card')}</span></td><td>Expiry Date 有效期限: <span class="val">${v('H.Expiry')}</span></td></tr>
+    <tr><td>(d) Card Holder Name &amp; Bank 持卡人姓名及银行: <span class="val">${v('H.Holder')}</span></td><td>Card Holder NRIC 持卡人身份证号码: <span class="val">${v('H.HolderNRIC')}</span></td></tr>
+    <tr><td>(f) Relationship to Policy Holder 与保单持有人关系: <span class="val">${v('H.Rel')}</span></td><td>(g) Standing Instruction A/C 自动转账账户: <span class="val">${v('H.SI')}</span></td></tr>
+    <tr><td>Bank Name 银行名称: <span class="val">${v('H.Bank')}</span></td><td>Bank Account No. 银行账号: <span class="val">${v('H.Acc')}</span></td></tr></table>
+    ${sb('I','Appointment of Nominees　受益人指定')}<table style="table-layout:fixed"><tr><th></th><th>Nominee 1 受益人一</th><th>Nominee 2 受益人二</th></tr>${[['Name','Full Name 全名'],['NRIC','New NRIC No. 身份证号码'],['Rel','Relationship 关系']].map(([k,l])=>`<tr><td>${l}</td><td class="val">${v(`I.1.${k}`)}</td><td class="val">${v(`I.2.${k}`)}</td></tr>`).join('')}</table>
+    ${sb('J','My Dependants　我的受抚养人')}<table><tr><th>No. 序号</th>${J_COLS.map(c=>`<th>${c[1]} ${c[2]}</th>`).join('')}</tr>${[1,2,3,4,5].map(r=>`<tr><td>${r}</td>${J_COLS.map(([k])=>`<td class="val">${v(`J.${r}.${k}`)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const p7 = `${sb('S','Supplementary Information for New Policy Application　新保单申请补充资料')}<p class="qz">The following questions help us better understand your insurance needs and recommend a suitable plan. 以下问题有助我们更准确地了解您的保险需求，以便推荐合适的保险计划。</p>${qtab(['S1','S2','S3','S4','S5','S6'])}`;
+  $('#printArea').innerHTML = [p1,p2,p3,p4,p5,p6,p7].map((b,i)=>page(i+1,b)).join('');
+}
+
+/* ================= PDF DOWNLOAD ================= */
+// Render each A4 sheet with the browser's own text engine (SVG foreignObject),
+// so spacing matches the screen exactly. html2canvas is only a fallback:
+// on some phones its own text layout drops the spaces between words.
+async function snapSheet(el){
+  if (window.htmlToImage) {
+    try {
+      const w = el.offsetWidth, hgt = el.offsetHeight;
+      const cv = await htmlToImage.toCanvas(el, {pixelRatio:2, backgroundColor:'#ffffff', width:w, height:hgt, canvasWidth:w, canvasHeight:hgt, skipFonts:true, cacheBust:false});
+      if (cv && cv.width > 10 && cv.height > 10) return cv;
+    } catch(e) { console.warn('html-to-image failed, using html2canvas', e) }
+  }
+  return html2canvas(el, {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, scrollX:0, scrollY:0, windowWidth:Math.max(1200,document.documentElement.clientWidth), windowHeight:document.documentElement.clientHeight});
+}
+let pdfBusy = false;
+async function makePdf(btn){
+  if (pdfBusy) return;
+  if ((!window.htmlToImage && !window.html2canvas) || !window.jspdf) return libMissing('PDF 工具');
+  const miss = required().filter(r=>!r[3]).length;
+  if (miss && !(await askConfirm(`还有 ${miss} 项未完成，仍要下载 PDF 吗？\nStill ${miss} item(s) missing. Download anyway?`))) return;
+  pdfBusy = true; const old = btn.textContent; btn.textContent = '生成中…'; btn.disabled = true;
+  if (cur!==6) go(6, true); else buildPrint();
+  const area = $('#printArea'); area.classList.add('cap');
+  const y0 = window.scrollY; window.scrollTo(0,0);
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  const msg = m => { const b=$('#pdfBusy'); if (b) b.textContent = m; busy(m) };
+  try {
+    await (document.fonts ? document.fonts.ready : Promise.resolve());
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({unit:'mm', format:'a4', orientation:'portrait', compress:true});
+    const sheets = [...area.querySelectorAll('.sheet')];
+    for (let i=0; i<sheets.length; i++) {
+      msg(`生成 PDF 第 ${i+1}/${sheets.length} 页…`);
+      const cv = await snapSheet(sheets[i]);
+      if (!cv.width || !cv.height) throw new Error('empty canvas');
+      const img = cv.toDataURL('image/jpeg', 0.92);
+      const ratio = cv.height / cv.width;
+      let w = 210, hgt = 210 * ratio;
+      if (hgt > 297) { hgt = 297; w = 297 / ratio }
+      if (i) doc.addPage();
+      doc.addImage(img, 'JPEG', (210-w)/2, 0, w, hgt, undefined, 'FAST');
+    }
+    const name = fname('pdf');
+    msg('');
+    if (await saveFile(name, doc.output('blob'))) toast('已下载：' + name);
+  } catch(err) { console.error(err); toast('PDF 生成失败，请改用"打印"→"另存为 PDF"') }
+  finally { area.classList.remove('cap'); window.scrollTo(0, cur===6 ? 0 : y0); msg(''); btn.textContent = old; btn.disabled = false; pdfBusy = false }
+}
+
+/* ================= SAVE / EXPORT ================= */
+function snapshot(){ return {...D} }
+let dlNs = null, inArtifact = false;
+if (window.claude && typeof window.claude.use === 'function') {
+  inArtifact = true;
+  document.documentElement.classList.add('in-art');
+  window.claude.use('downloads').then(ns => { dlNs = ns }).catch(() => {});
+}
+async function saveFile(name, blob){
+  if (inArtifact) {
+    if (!dlNs) { try { dlNs = await window.claude.use('downloads') } catch(e){} }
+    if (!dlNs) { toast('此页面暂时无法下载，请用电脑浏览器打开'); return false }
+    try { await dlNs.save({filename: name, data: blob}); return true }
+    catch(err) {
+      const c = err && err.code;
+      if (c==='declined') toast('已取消下载');
+      else if (c==='rate_limited') toast('请稍等几秒再按一次');
+      else if (c==='host_unavailable') toast('Claude App 无法存文件：请用手机浏览器（Chrome）打开此页面再下载');
+      else toast('下载失败，请用浏览器打开此页面再试');
+      return false;
+    }
+  }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  const file = (()=>{ try { return new File([blob], name, {type: blob.type || (name.endsWith('.pdf')?'application/pdf':'application/octet-stream')}) } catch(e){ return null } })();
+  if (isIOS && file && navigator.canShare && navigator.canShare({files:[file]})) {
+    // iPhone/iPad: the share sheet needs a fresh tap, so offer a button once the file is ready
+    $('#shareName').textContent = name; $('#shareModal').classList.add('on');
+    const close = () => $('#shareModal').classList.remove('on');
+    $('#shareGo').onclick = async () => { try { await navigator.share({files:[file], title:name}); close(); toast('完成') } catch(e){ if (e && e.name!=='AbortError') toast('分享失败，请按"直接下载"') } };
+    $('#shareDl').onclick = () => { plainDownload(name, blob); close() };
+    $('#shareX').onclick = close;
+    return false;
+  }
+  plainDownload(name, blob); return true;
+}
+function plainDownload(name, blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500) }
+const download = saveFile;
+function askConfirm(m){
+  return new Promise(res => {
+    $('#askMsg').textContent = m; $('#askModal').classList.add('on');
+    const done = v => { $('#askModal').classList.remove('on'); $('#askYes').onclick = $('#askNo').onclick = null; res(v) };
+    $('#askYes').onclick = () => done(true); $('#askNo').onclick = () => done(false);
+  });
+}
+const fname = ext => `ESub_${(D['LA.Name']||'client').replace(/[^\w一-龥]+/g,'_').slice(0,30)}_${new Date().toISOString().slice(0,10)}.${ext}`;
+$('#bJson').onclick = async () => { if (await download(fname('json'), new Blob([JSON.stringify({app:'esub-form',v:1,same,C,data:snapshot()},null,1)],{type:'application/json'}))) toast('已导出 JSON') };
+$('#bJsonIn').onclick = () => $('#jsonIn').click();
+$('#jsonIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value=''; if (!f) return;
+  try { const o = JSON.parse(await f.text()); if (!o.data) throw 0; D=o.data; C=o.C||{}; same=o.same!==false; S={}; cur=0; render(); toast('已导入：'+f.name) }
+  catch(err) { toast('这不是本 App 导出的 JSON 文件') }
+};
+$('#bXlsx').onclick = async () => {
+  if (!window.XLSX) return libMissing('Excel');
+  const d = snapshot(), row = {};
+  Object.keys(d).sort().forEach(k => { if (d[k]!=='' && d[k]!==false && !k.startsWith('SIG.')) row[k]=d[k]===true?'YES':d[k] });
+  row['Proposer same as LA'] = same ? 'YES':'NO';
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([row]), 'E-Sub');
+  const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  if (await saveFile(fname('xlsx'), new Blob([buf]))) toast('已导出 Excel');
+};
+$('#bClear').onclick = async () => { if (!(await askConfirm('确定清除这位客户的全部资料？此动作无法复原。\nClear all data for this client?'))) return; D={};S={};C={};same=true;cur=0;cands=[];files=[]; listFiles(); showCands(); render(); toast('已清除') };
+$('#bDemo').onclick = async () => {
+  if (Object.keys(D).some(k=>D[k]) && !(await askConfirm('载入示例会覆盖目前资料，继续？'))) return;
+  D = {'LA.Name':'TAN MEI LING','LA.NRIC':'900815-14-5678','LA.Address':'12, Jalan Bunga Raya 3, Taman Melati, 53100 Kuala Lumpur','LA.Tel':'012-345 6789','LA.Work':'Accounts Executive','LA.Business':'Logistics','LA.Company':'Sample Logistics Sdn Bhd','LA.Income':'60,000','LA.Email':'meiling.sample@example.com','LA.Height':'160','LA.Weight':'52','LA.Marital':'Married 已婚','LA.Children':'1','H.Mode':'Monthly 月缴','H.Method':'Credit Card','I.1.Name':'LIM KAH WAI','I.1.Rel':'Spouse 配偶'};
+  S={};C={};same=true;cur=0; render(); toast('已载入示例资料（虚构人物，仅供试用）');
+};
+
+render(); listFiles();
+if ('serviceWorker' in navigator && location.protocol==='https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
