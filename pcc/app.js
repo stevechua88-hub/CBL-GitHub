@@ -166,6 +166,8 @@ function myReminders() {
     if (a.due < ymd(now)) out.push({ lv: 'bad', title: t('notifications:action.overdueTitle'), body: t('notifications:action.body', { text: a.text, date: fmtDate(a.due) }), go: 'goals', ugc: true });
     else if (a.due <= ymd(addDays(now, 1))) out.push({ lv: 'warn', title: t('notifications:action.dueTitle'), body: t('notifications:action.body', { text: a.text, date: fmtDate(a.due) }), go: 'goals', ugc: true });
   }
+  if (S.role === 'gm' && S.groups[S.group] && !groupTarget(S.group).anp) out.push({ lv: 'bad', title: t('notifications:gt.gmTitle', { y }), body: t('notifications:gt.gmBody'), go: 'account' });
+  if (S.role === 'head') { const ms = Object.keys(S.groups).filter(g => g !== S.group && !groupTarget(g).anp); if (ms.length) out.push({ lv: 'warn', title: t('notifications:gt.headTitle'), body: t('notifications:gt.headBody', { names: ms.map(groupName).join('、') }), go: 'home' }); }
   if (isMgr()) {
     const scope = S.role === 'head' ? '' : (S.role === 'gm' ? S.group : null);
     const ids = teamIds(scope).filter(u => u !== me);
@@ -313,13 +315,15 @@ function vHome() {
   if (S.role === 'head' || S.role === 'gm') {
     const d = S.dhg;
     h += `<h2>${esc(t('dashboard:dhgTotal'))}</h2><div class="panel zone">`;
-    if (S.role === 'head' || (d && d.year === YR())) {
-      const anp = S.role === 'head' ? groupStats('').anp : num(d && d.anp), col = S.role === 'head' ? groupStats('').col : num(d && d.collected);
-      const ta = S.role === 'head' ? Object.keys(S.groups).reduce((a, g) => a + groupTarget(g).anp, 0) : num(d && d.targetAnp);
-      const tc = S.role === 'head' ? Object.keys(S.groups).reduce((a, g) => a + groupTarget(g).collected, 0) : num(d && d.targetCollected);
+    {
+      const sumAct = k => Object.keys(S.groups).reduce((a, g) => a + num((S.groups[g].actual || {})[k]), 0);
+      const anp = S.role === 'head' ? groupStats('').anp : (d && d.year === YR() ? num(d.anp) : sumAct('anp')), col = S.role === 'head' ? groupStats('').col : (d && d.year === YR() ? num(d.collected) : sumAct('collected'));
+      const ta = Object.keys(S.groups).reduce((a, g) => a + groupTarget(g).anp, 0);
+      const tc = Object.keys(S.groups).reduce((a, g) => a + groupTarget(g).collected, 0);
       h += `<div class="grid"><div>${kpi('ANP', rm(anp), ta ? t('dashboard:ofTarget', { t: rm(ta), p: pct(anp / ta) }) : t('dashboard:noTarget'), true)}${gauge(anp, ta, tp)}</div><div>${kpi(t('kpi.collected'), rm(col), tc ? t('dashboard:ofTarget', { t: rm(tc), p: pct(col / tc) }) : t('dashboard:noTarget'))}${gauge(col, tc, tp)}</div></div>`;
+      h += dhgBreakdown();
       if (S.role === 'gm' && d && d.at) h += `<p class="small muted">${esc(t('dashboard:updated', { d: fmtDate(d.at) }))}</p>`;
-    } else h += `<p class="muted">${esc(t('dashboard:dhgLater'))}</p>`;
+    }
     h += `</div>`;
     const gl = S.role === 'head' ? Object.keys(S.groups) : [S.group];
     h += `<h2>${esc(S.role === 'head' ? t('dashboard:groupsTitle') : t('dashboard:myGroup'))}</h2>`;
@@ -344,6 +348,12 @@ function vHome() {
     h += `<h2>${esc(t('dashboard:groupProgress'))}</h2><div class="panel">${kpi(groupName(S.group), rm(a.anp), tg.anp ? t('dashboard:ofTarget', { t: rm(tg.anp), p: pct(num(a.anp) / tg.anp) }) : t('dashboard:noTarget'))}${gauge(num(a.anp), tg.anp, tp)}</div>`;
   }
   return h;
+}
+function groupGM(g) { return Object.keys(S.roster || {}).find(e => (S.roster[e] || {}).role === 'gm' && S.roster[e].group === g); }
+function dhgBreakdown() {
+  const gl = Object.keys(S.groups); if (!gl.length) return '';
+  const missing = gl.filter(g => !groupTarget(g).anp).length;
+  return `<div class="small" style="margin-top:10px"><strong>${esc(t('dashboard:dhgFormula'))}</strong><ul class="list" style="margin-top:4px">${gl.map(g => { const tg = groupTarget(g); return `<li style="padding:4px 0"><span style="flex:1">${esc(groupName(g))}</span><span class="num">${tg.anp ? 'ANP ' + rm(tg.anp) + ' · ' + esc(t('kpi.collected')) + ' ' + rm(tg.collected) : `<span class="pill warn">${esc(t('dashboard:gmNotSet'))}</span>`}</span></li>`; }).join('')}</ul>${missing ? `<p class="muted">${esc(t('dashboard:dhgPartial', { n: missing }))}</p>` : ''}</div>`;
 }
 function groupCard(g, tp) {
   const st = groupStats(g), tg = groupTarget(g), gap = tg.anp - st.selfAnp;
@@ -662,7 +672,9 @@ async function rmRos(email) {
 }
 function groupsPanel() {
   const gl = S.role === 'head' ? Object.keys(S.groups) : [S.group];
-  return `<h2>${esc(t('groups.title'))}</h2>${gl.map(g => { const x = S.draft['g_' + g] || groupTarget(g); return `<div class="panel" style="margin-bottom:12px"><h3>${esc(groupName(g))}</h3>
+  return `<h2>${esc(t('groups.title'))}</h2><p class="small muted">${esc(t('groups.help'))}</p>${gl.map(g => { const x = S.draft['g_' + g] || groupTarget(g);
+    if (S.role === 'head' && g !== S.group && groupGM(g)) return `<div class="panel" style="margin-bottom:12px"><h3>${esc(groupName(g))}</h3><p class="small muted">${esc(t('groups.byGM', { e: groupGM(g) }))}</p><div class="row">${kpi('ANP', x.anp ? rm(x.anp) : '—', '')}${kpi(t('kpi.collected'), x.collected ? rm(x.collected) : '—', '')}</div></div>`;
+    return `<div class="panel" style="margin-bottom:12px"><h3>${esc(groupName(g))}</h3>
     ${S.role === 'head' ? `<label class="f">${esc(t('groups.name'))}<input data-gn="${esc(g)}" value="${esc((S.draft['n_' + g] != null ? S.draft['n_' + g] : groupName(g)))}"></label>` : ''}
     <div class="row"><label class="f">ANP (RM)<input data-gt="${esc(g)}|anp" data-money inputmode="decimal" value="${esc(liveFmt(x.anp))}"></label><label class="f">${esc(t('kpi.collected'))} (RM)<input data-gt="${esc(g)}|collected" data-money inputmode="decimal" value="${esc(liveFmt(x.collected))}"></label></div>
     <details><summary class="small">${esc(t('account.weightsHelp'))}</summary><div class="months">${x.weights.map((w, i) => `<label class="f">${esc(monthName(i))}<input data-gw="${esc(g)}|${i}" inputmode="decimal" value="${esc(w)}"></label>`).join('')}</div></details>
@@ -926,7 +938,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
   } else if (S.role === 'gm') {
     C.forEach(c => subQuery(c, S.db.collection(c).where('group', '==', S.group)));
     subQuery('roster', S.db.collection('roster').where('group', '==', S.group));
-    subDoc('groups/' + S.group, d => { S.groups = d ? { [S.group]: d } : {}; });
+    subQuery('groups', S.db.collection('groups'));
     subDoc('dhg/total', d => { S.dhg = d; });
   } else if (S.role === 'um') {
     C.forEach(c => subQuery(c, S.db.collection(c).where('unit', '==', S.email)));
