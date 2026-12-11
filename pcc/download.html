@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下载 DHG 2027 业绩指挥中心</title>
+<meta name="theme-color" content="#1240e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DHG 2027">
+<meta property="og:title" content="DHG 2027 业绩指挥中心 · 下载试用">
+<meta property="og:description" content="装到手机桌面，或先用示范资料试用，不用注册。">
+<meta property="og:image" content="icon-512.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#11131a,#e9ecf5);--mut:light-dark(#5b6170,#9aa3b8);--line:light-dark(#dfe3ee,#232a40);--zone:light-dark(#eef2ff,#121933);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--warn:light-dark(#8a5200,#f0b44c)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{background:var(--co);color:#fff;padding:28px max(5vw,18px) 34px;text-align:center}
+header img{width:88px;height:88px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+header h1{font-size:clamp(24px,6vw,34px);line-height:1.2;margin:14px 0 4px}
+header p{margin:0;opacity:.9}
+.lang{position:absolute;top:12px;right:12px;display:flex;border:1px solid rgba(255,255,255,.6);border-radius:10px;overflow:hidden}
+.lang button{background:transparent;color:#fff;border:0;padding:6px 12px;min-height:36px;font:600 14px inherit;font-family:inherit;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:var(--co)}
+main{max-width:620px;margin:0 auto;padding:22px max(5vw,18px) 60px}
+.b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:12px;border:2px solid var(--co2);background:var(--co);color:#fff;font:600 17px/1.2 inherit;font-family:inherit;text-decoration:none;cursor:pointer;margin:0 0 12px;padding:10px 16px;text-align:center}
+.b.ghost{background:transparent;color:var(--co2)}
+.b small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:18px 0}
+.card.zone{background:var(--zone);border-color:transparent}
+.card h2{font-size:18px;margin:0 0 8px}
+ol{margin:0;padding-left:22px}ol li{margin:6px 0}
+.warn{border:2px solid var(--warn);color:var(--ink)}
+.warn strong{color:var(--warn)}
+.qr{text-align:center}.qr img{width:200px;height:200px;background:#fff;padding:10px;border-radius:12px}
+.small{font-size:14px;color:var(--mut)}
+[hidden]{display:none!important}
+kbd{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-family:inherit;background:var(--zone)}
+</style>
+</head>
+<body>
+<header style="position:relative">
+  <div class="lang" role="group" aria-label="Language"><button data-l="zh" aria-pressed="true">中文</button><button data-l="en" aria-pressed="false">English</button></div>
+  <img src="icon-512.png" alt="">
+  <h1 data-t="title">DHG 2027 业绩指挥中心</h1>
+  <p data-t="sub">自己设目标 · 每天记活动 · 随时看进度</p>
+</header>
+<main>
+  <div class="card warn" id="inapp" hidden><strong data-t="inappT">请用 Chrome 或 Safari 打开</strong><p style="margin:6px 0 0" data-t="inappB">你现在是在 WhatsApp / Facebook 里面打开的，这里不能安装。请按右上角 ⋮ 或 ··· ，选「在浏览器中打开」，或把这个链接复制到 Chrome（Android）/ Safari（iPhone）。</p></div>
+
+  <button class="b" id="installBtn" hidden><span data-t="install">📲 安装到手机</span></button>
+  <div class="card zone" id="installed" hidden><strong data-t="doneT">已经装好了</strong><p style="margin:4px 0 0" data-t="doneB">在手机桌面找「DHG 2027」图标打开就可以。</p></div>
+
+  <a class="b ghost" href="./#demo"><span><span data-t="try">👀 先试用（不用注册）</span><small data-t="tryS">用示范资料体验，不会保存任何东西</small></span></a>
+  <a class="b" href="./#register"><span><span data-t="reg">注册正式帐号</span><small data-t="regS">先请 GM 把你的 Gmail 加进名单</small></span></a>
+  <a class="b ghost" href="./"><span data-t="login">已经注册？直接登录</span></a>
+
+  <div class="card" id="android">
+    <h2 data-t="aT">Android 手机怎么安装</h2>
+    <ol>
+      <li data-t="a1">用 <b>Chrome</b> 打开这个页面。</li>
+      <li data-t="a2">按上面的「📲 安装到手机」。没看到这个按钮的话，按 Chrome 右上角 <kbd>⋮</kbd> → 「安装应用」或「添加到主屏幕」。</li>
+      <li data-t="a3">按「安装」。手机桌面会多一个「DHG 2027」图标。</li>
+    </ol>
+  </div>
+  <div class="card" id="ios">
+    <h2 data-t="iT">iPhone 怎么安装</h2>
+    <ol>
+      <li data-t="i1">用 <b>Safari</b> 打开这个页面（Chrome 不行）。</li>
+      <li data-t="i2">按下面中间的分享按钮 <kbd>⬆︎</kbd>。</li>
+      <li data-t="i3">往下拉，选「添加到主屏幕」，再按「添加」。</li>
+    </ol>
+  </div>
+  <div class="card zone">
+    <h2 data-t="whyT">为什么不用去 Play Store？</h2>
+    <p style="margin:0" data-t="whyB">这是网页 App：装在桌面，打开就跟普通 App 一样全屏。不占空间，不用在商店下载，有新版本时会自动更新。</p>
+  </div>
+  <div class="card qr">
+    <h2 data-t="qrT">分享给伙伴</h2>
+    <img src="qr-download.png" alt="QR">
+    <p class="small" data-t="qrB">用手机相机扫描这个 QR 码，就会打开这个下载页。</p>
+    <p class="small" style="word-break:break-all">stevechua88-hub.github.io/CBL-GitHub/pcc/download.html</p>
+  </div>
+</main>
+<script>
+const T={en:{title:"DHG 2027 Performance Command Center",sub:"Set your own goals · log daily activity · see progress anytime",inappT:"Please open in Chrome or Safari",inappB:"You opened this inside WhatsApp / Facebook, which cannot install apps. Tap ⋮ or ··· at the top right and choose “Open in browser”, or copy this link into Chrome (Android) / Safari (iPhone).",install:"📲 Install on my phone",doneT:"Already installed",doneB:"Open it from the “DHG 2027” icon on your home screen.",try:"👀 Try it first (no sign-up)",tryS:"Explore with sample data; nothing is saved",reg:"Register for real",regS:"Ask your GM to add your Gmail to the list first",login:"Already registered? Sign in",aT:"How to install on Android",a1:"Open this page in <b>Chrome</b>.",a2:"Tap “📲 Install on my phone” above. If you don't see it, tap <kbd>⋮</kbd> at Chrome's top right → “Install app” or “Add to Home screen”.",a3:"Tap “Install”. A “DHG 2027” icon appears on your home screen.",iT:"How to install on iPhone",i1:"Open this page in <b>Safari</b> (Chrome won't work).",i2:"Tap the Share button <kbd>⬆︎</kbd> at the bottom.",i3:"Scroll down, choose “Add to Home Screen”, then tap “Add”.",whyT:"Why not the Play Store?",whyB:"This is a web app: it sits on your home screen and opens full-screen like any app. It takes almost no space, needs no store download, and updates itself automatically.",qrT:"Share with partners",qrB:"Scan this QR code with a phone camera to open this download page."}};
+const ZH={};document.querySelectorAll('[data-t]').forEach(e=>ZH[e.dataset.t]=e.innerHTML);
+function setLang(l){document.documentElement.lang=l==='zh'?'zh-CN':'en';document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=(l==='zh'?ZH:T.en)[e.dataset.t]});document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));try{localStorage.setItem('pcc.lang',l)}catch(e){}}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+let L='zh';try{const s=localStorage.getItem('pcc.lang');if(s==='en'||s==='zh')L=s;else if(!/^zh/i.test(navigator.language||''))L='en'}catch(e){}if(L!=='zh')setLang(L);
+const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua),android=/Android/i.test(ua);
+if(/FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|; wv\)/i.test(ua))document.getElementById('inapp').hidden=false;
+if(ios)document.getElementById('android').hidden=true;else if(android)document.getElementById('ios').hidden=true;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone)document.getElementById('installed').hidden=false;
+let evt=null;const btn=document.getElementById('installBtn');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;btn.hidden=false});
+btn.onclick=async()=>{if(!evt)return;evt.prompt();const r=await evt.userChoice;evt=null;btn.hidden=true;if(r.outcome==='accepted')document.getElementById('installed').hidden=false};
+addEventListener('appinstalled',()=>{btn.hidden=true;document.getElementById('installed').hidden=false});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

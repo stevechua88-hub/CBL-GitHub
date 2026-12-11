@@ -1,5 +1,5 @@
 // Network first, so partners always get the newest version; cached copy only when offline.
-const CACHE = 'dhg-pcc-v3';
+const CACHE = 'dhg-pcc-v4';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

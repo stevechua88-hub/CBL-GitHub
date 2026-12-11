@@ -25,7 +25,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const today = () => { const d = (typeof S !== 'undefined' && S.demo) ? new Date(2027, 4, 14) : new Date(); d.setHours(0, 0, 0, 0); return d; };
 const parseD = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const clean = v => String(v == null ? '' : v).replace(/,/g, '').trim();
@@ -265,6 +265,7 @@ async function sync() {
 
 /* ============ email alerts through the GM's Google Apps Script (optional) ============ */
 async function notifyScript(payload) {
+  if (S.demo) return;
   try {
     const d = await S.db.doc('config/notify').get(); const url = d.exists && d.data().url;
     if (url && /^https:\/\/script\.google\.com\//.test(url)) await fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ at: new Date().toISOString() }, payload)) });
@@ -353,7 +354,7 @@ function groupGM(g) { return Object.keys(S.roster || {}).find(e => (S.roster[e] 
 function dhgBreakdown() {
   const gl = Object.keys(S.groups); if (!gl.length) return '';
   const missing = gl.filter(g => !groupTarget(g).anp).length;
-  return `<div class="small" style="margin-top:10px"><strong>${esc(t('dashboard:dhgFormula'))}</strong><ul class="list" style="margin-top:4px">${gl.map(g => { const tg = groupTarget(g); return `<li style="padding:4px 0"><span style="flex:1">${esc(groupName(g))}</span><span class="num">${tg.anp ? 'ANP ' + rm(tg.anp) + ' · ' + esc(t('kpi.collected')) + ' ' + rm(tg.collected) : `<span class="pill warn">${esc(t('dashboard:gmNotSet'))}</span>`}</span></li>`; }).join('')}</ul>${missing ? `<p class="muted">${esc(t('dashboard:dhgPartial', { n: missing }))}</p>` : ''}</div>`;
+  return `<div class="small" style="margin-top:10px"><strong>${esc(t('dashboard:dhgFormula'))}</strong><ul class="list" style="margin-top:4px">${gl.map(g => { const tg = groupTarget(g); return `<li style="padding:6px 0;display:block"><div><strong>${esc(groupName(g))}</strong></div><span class="num">${tg.anp ? 'ANP ' + rm(tg.anp) + ' · ' + esc(t('kpi.collected')) + ' ' + rm(tg.collected) : `<span class="pill warn">${esc(t('dashboard:gmNotSet'))}</span>`}</span></li>`; }).join('')}</ul>${missing ? `<p class="muted">${esc(t('dashboard:dhgPartial', { n: missing }))}</p>` : ''}</div>`;
 }
 function groupCard(g, tp) {
   const st = groupStats(g), tg = groupTarget(g), gap = tg.anp - st.selfAnp;
@@ -769,6 +770,7 @@ function vGate(kind) {
       <div class="btns"><button type="submit" class="b">${esc(t(reg ? 'login.registerBtn' : 'login.loginBtn'))}</button></div>
     </form>
     <p>${reg ? `<button class="link" data-act="modeLogin">${esc(t('login.haveAccount'))}</button>` : `<button class="link" data-act="modeRegister">${esc(t('login.firstTime'))}</button> · <button class="link" data-act="forgotPw">${esc(t('login.forgot'))}</button>`}</p>
+    <div class="panel" style="margin-top:18px"><strong>${esc(t('demo.tryTitle'))}</strong><p class="small muted" style="margin:4px 0 10px">${esc(t('demo.tryHelp'))}</p><button class="b ghost" data-act="demoPick">${esc(t('demo.tryBtn'))}</button></div>
     <p class="small muted" style="margin-top:22px">${esc(t('login.gmNote'))} <button class="link" data-act="signIn">${esc(t('login.google'))}</button></p></div>`;
   }
   return `<div class="panel zone" style="max-width:560px"><h1>${esc(t('login.notAllowedTitle'))}</h1><p class="ugc">${esc(t('login.notAllowed', { e: S.email || '' }))}</p><div class="btns"><button class="b ghost" data-act="signOut">${esc(t('login.switch'))}</button></div></div>`;
@@ -812,6 +814,78 @@ async function signIn() {
   catch (e) { if (e && /popup-blocked|operation-not-supported/.test(e.code || '')) { try { await firebase.auth().signInWithRedirect(p); } catch (x) { toast(t('login.failed'), 'bad'); } } else if (e && !/popup-closed|cancelled-popup/.test(e.code || '')) { console.error(e); toast(t('login.failed'), 'bad'); } }
 }
 
+
+/* ============ demo mode (try without registering; sample data in memory, nothing saved) ============ */
+const DEMO = (() => { try { return /^#demo/.test(location.hash) || sessionStorage.getItem('pcc.demo') ? (sessionStorage.getItem('pcc.demo') || 'pick') : ''; } catch (e) { return /^#demo/.test(location.hash) ? 'pick' : ''; } })();
+const DEMO_DAY = new Date(2027, 4, 14);
+function demoDb() {
+  const store = {}, subs = [];
+  const fire = () => setTimeout(() => subs.forEach(f => f()), 0);
+  const cp = x => x == null ? x : JSON.parse(JSON.stringify(x));
+  const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) merge(a[k], b[k]); else a[k] = b[k]; } return a; };
+  const snap = p => ({ id: p.split('/').pop(), exists: p in store, data: () => cp(store[p]), metadata: { fromCache: false } });
+  const doc = p => ({ id: p.split('/').pop(), path: p, get: async () => snap(p),
+    set: async d => { store[p] = cp(d); fire(); }, update: async d => { store[p] = store[p] ? merge(store[p], cp(d)) : cp(d); fire(); },
+    delete: async () => { delete store[p]; fire(); }, onSnapshot: n => { const f = () => n(snap(p)); subs.push(f); setTimeout(f, 0); return () => { }; } });
+  const coll = (p, fl = []) => ({ where: (f, op, v) => coll(p, fl.concat([[f, v]])),
+    onSnapshot: n => { const f = () => { const docs = Object.keys(store).filter(k => k.startsWith(p + '/') && k.split('/').length === 2 && fl.every(([a, b]) => store[k][a] === b)).map(snap); n({ docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false } }); }; subs.push(f); setTimeout(f, 0); return () => { }; } });
+  return { doc, collection: p => coll(p), store };
+}
+function demoSeed(store) {
+  const y = 2027, mk = m => `${y}-${pad(m)}`;
+  store['groups/cbl'] = { name: 'CBL Group', anp: 1000000, collected: 750000, weights: Array(12).fill(1) };
+  store['groups/eric'] = { name: 'Eric Goh 组', anp: 600000, collected: 450000, weights: Array(12).fill(1) };
+  store['groups/onghui'] = { name: 'Onghui Huang 组', anp: 0, collected: 0, weights: Array(12).fill(1) };
+  const ppl = [
+    ['demo-me', 'demo@gmail.com', 'partner', 'cbl', 'um@demo', 'Wong Jia Hui', 150000, 112500, [9800, 12000, 8600, 15500, 4200]],
+    ['demo-gm', 'gm@demo', 'gm', 'cbl', '', 'GM (Demo)', 300000, 225000, [28000, 31000, 22000, 35000, 12000]],
+    ['d-um', 'um@demo', 'um', 'cbl', 'um@demo', 'Lee Mei Ling', 200000, 150000, [15000, 18000, 16500, 21000, 7000]],
+    ['d-p2', 'p2@demo', 'partner', 'cbl', 'um@demo', 'Tan Wei Jie', 120000, 90000, [6000, 4500, 3000, 5200, 0]],
+    ['d-p3', 'p3@demo', 'partner', 'cbl', '', 'Siti Aisyah', 100000, 75000, [9500, 10200, 7800, 11000, 6500]],
+    ['d-p4', 'p4@demo', 'partner', 'cbl', '', 'Kelvin Ng', 0, 0, [2000, 0, 1500, 0, 0]],
+    ['d-e1', 'e1@demo', 'partner', 'eric', '', 'Eric 组伙伴', 120000, 90000, [8000, 9000, 9500, 10000, 3000]]];
+  ppl.forEach(([u, email, role, group, unit, name, anp, col, months], i) => {
+    store['members/' + u] = { name, email, role, group, unit, code: String(6100000 + i * 137), joinDate: u === 'demo-me' ? '2027-05-10' : '2024-03-01' };
+    const m = {}; months.forEach((a, k) => { if (a) m[mk(k + 1)] = { anp: a, collected: Math.round(a * 0.78), cases: Math.max(1, Math.round(a / 4500)) }; });
+    store['production/' + u] = { months: m, group, unit };
+    if (anp && u !== 'demo-me') store['goals/' + u] = { status: 'confirmed', anp, collected: col, cases: Math.round(anp / 4500), recruits: 2, why: '', monthly: Array(12).fill(''), avgCase: 4500, presToClose: 30, apptToPres: 60, weekly: {}, group, unit };
+    store['roster/' + email] = { email, role, group, unit };
+  });
+  const days = {}; for (let i = 1; i <= 10; i++) { const d = addDays(DEMO_DAY, -i); if (d.getDay() % 6) days[ymd(d)] = { rec: i % 3 ? 0 : 1, appt: 2 + (i % 3), pres: 1 + (i % 2), close: i % 4 ? 0 : 1, anp: i % 4 ? 0 : 4800, note: '' }; }
+  store['activity/demo-me'] = { days, group: 'cbl', unit: 'um@demo' };
+  store['activity/demo-gm'] = { days, group: 'cbl', unit: '' };
+  const wk = { [isoWeek(addDays(weekStart(DEMO_DAY), -7))]: { wins: '成交 1 份医疗卡', issues: '', next: '约 3 位老客户做保单检查', help: '', at: ymd(addDays(DEMO_DAY, -6)) } }, mo = { [mk(4)]: { wins: '4 月完成 3 个案件', issues: '', next: '5 月多约见新客户', help: '', at: ymd(new Date(y, 4, 2)) } };
+  store['reports/demo-me'] = { weekly: wk, monthly: mo, group: 'cbl', unit: 'um@demo' };
+  store['reports/demo-gm'] = { weekly: wk, monthly: mo, group: 'cbl', unit: '' };
+  store['goalReq/d-p3'] = { state: 'pending', at: ymd(addDays(DEMO_DAY, -2)), reason: '上半年有两个大单延后，想把全年目标调整一下', from: { anp: 100000, collected: 75000, cases: 22 }, to: { anp: 90000, collected: 67500, cases: 20 }, applied: false, name: 'Siti Aisyah', group: 'cbl', unit: '' };
+  store['groups/eric'].actual = { anp: 39500, collected: 30810 };
+}
+function startDemo(role) {
+  try { sessionStorage.setItem('pcc.demo', role); } catch (e) { }
+  const db = demoDb(); demoSeed(db.store);
+  S.demo = role; S.db = db; S.dl = fileSaver; S.gate = null;
+  if (role === 'gm') { S.uid = 'demo-gm'; S.email = 'gm@demo'; S.role = 'gm'; S.group = 'cbl'; S.unit = ''; }
+  else { S.uid = 'demo-me'; S.email = 'demo@gmail.com'; S.role = 'partner'; S.group = 'cbl'; S.unit = 'um@demo'; }
+  S.cfg = null;
+  const C = ['members', 'goals', 'activity', 'reports', 'production', 'coaching', 'feedback', 'goalReq', 'rank'];
+  if (role === 'gm') { C.forEach(c => subQuery(c, S.db.collection(c).where('group', '==', 'cbl'))); subQuery('roster', S.db.collection('roster').where('group', '==', 'cbl')); subQuery('groups', S.db.collection('groups')); subDoc('dhg/total', d => { S.dhg = d; }); }
+  else { for (const c of C) subDoc(`${c}/${S.uid}`, d => { S[c] = d ? { [S.uid]: d } : {}; }); subDoc('groups/cbl', d => { S.groups = d ? { cbl: d } : {}; }); }
+  if (/^#demo/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#home');
+  route();
+}
+function exitDemo() { try { sessionStorage.removeItem('pcc.demo'); } catch (e) { } location.hash = ''; location.reload(); }
+function demoBar() {
+  if (!S.demo) return '';
+  return `<div class="notice" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px"><span style="flex:1 1 260px"><strong>${esc(t('demo.bar'))}</strong> ${esc(t('demo.barHelp', { d: fmtDate(ymd(DEMO_DAY)) }))}</span>
+  <button class="b ghost sm" data-act="${S.demo === 'gm' ? 'demoPartner' : 'demoGm'}">${esc(t(S.demo === 'gm' ? 'demo.asPartner' : 'demo.asGm'))}</button>
+  <button class="b sm" data-act="demoRegister">${esc(t('demo.register'))}</button></div>`;
+}
+function vDemoPick() {
+  return `<div class="panel zone" style="max-width:560px"><h1>${esc(t('demo.title'))}</h1><p>${esc(t('demo.lead'))}</p>
+  <div class="btns" style="flex-direction:column;align-items:stretch"><button class="b" data-act="demoPartner">${esc(t('demo.pickPartner'))}</button><button class="b ghost" data-act="demoGm">${esc(t('demo.pickGm'))}</button></div>
+  <p class="small muted" style="margin-top:16px">${esc(t('demo.note'))}</p><p><button class="link" data-act="exitDemo">${esc(t('demo.back'))}</button></p></div>`;
+}
+
 /* ---- Firebase adapter: the small API the app uses (doc, collection, where) ---- */
 function fbDb(fs) {
   const snap = s => ({ id: s.id, exists: s.exists, data: () => s.data(), metadata: s.metadata });
@@ -824,9 +898,9 @@ function fbDb(fs) {
 function render() {
   renderPending = false; renderChrome();
   const main = $('#main');
-  if (S.gate) { main.innerHTML = vGate(S.gate); return; }
+  if (S.gate) { main.innerHTML = S.gate === 'demo' ? vDemoPick() : vGate(S.gate); return; }
   if (!S.db || !S.uid) { main.innerHTML = `<div class="empty">${esc(t('loading'))}</div>`; return; }
-  const v = S.view, top = S.slow ? `<div class="notice">${esc(t('err.slow'))}</div>` : '';
+  const v = S.view, top = demoBar() + (S.slow ? `<div class="notice">${esc(t('err.slow'))}</div>` : '');
   main.innerHTML = top + (v === 'goals' ? vGoals() : v === 'activity' ? vActivity() : v === 'reports' ? vReports() : v === 'team' ? vTeam() : v === 'account' ? vAccount() : v === 'import' ? vImport() : vHome());
 }
 function route() { const h = (location.hash || '').slice(1), vs = VIEWS(); S.view = vs.includes(h) ? h : vs[0]; if (S.view !== 'team') S.sel = null; S.errs = {}; render(); window.scrollTo(0, 0); }
@@ -849,7 +923,8 @@ document.addEventListener('click', e => {
     saveAct, saveWr: () => saveRep('w'), saveMr: () => saveRep('m'),
     back: () => { S.sel = null; S.draft.fb = S.draft.note = S.draft.reqNote = null; render(); },
     sendFb, addNote, addAction, saveProd, saveProf, saveCfg, saveNotify, saveRos, addGroup,
-    signIn, signOut: () => firebase.auth().signOut().then(() => { location.hash = ''; location.reload(); }),
+    signIn, signOut: () => S.demo ? exitDemo() : firebase.auth().signOut().then(() => { location.hash = ''; location.reload(); }),
+    demoRegister: () => { try { sessionStorage.removeItem('pcc.demo'); } catch (e) { } location.hash = '#register'; location.reload(); }, demoPick: () => { S.gate = 'demo'; render(); }, demoPartner: () => { try { sessionStorage.setItem('pcc.demo', 'partner'); } catch (e) { } location.hash = ''; location.reload(); }, demoGm: () => { try { sessionStorage.setItem('pcc.demo', 'gm'); } catch (e) { } location.hash = ''; location.reload(); }, exitDemo,
     modeRegister: () => { S.authMode = 'register'; S.loginErr = S.loginMsg = null; render(); },
     modeLogin: () => { S.authMode = 'login'; S.loginErr = S.loginMsg = null; render(); }, forgotPw,
     install: () => { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } }
@@ -914,6 +989,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
 (async () => {
   try { const l = localStorage.getItem('pcc.lang'); if (LANGS.includes(l)) LANG = l; else if (!/^zh/i.test(navigator.language || '')) LANG = 'en'; } catch (e) { }
   try { await loadLocales(); } catch (e) { $('#boot').textContent = 'Could not load language files · 无法载入语言文件'; return; }
+  if (DEMO) { if (DEMO === 'pick') { S.gate = 'demo'; render(); } else startDemo(DEMO); return; }
   if (!window.firebase || !window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey) { $('#boot').textContent = 'Firebase not configured · 尚未设定 Firebase'; return; }
   firebase.initializeApp(window.FIREBASE_CONFIG);
   try { await firebase.auth().getRedirectResult(); } catch (e) { console.error(e); }
