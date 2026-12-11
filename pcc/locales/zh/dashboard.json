@@ -66,5 +66,8 @@
  "openTeam": "查看伙伴",
  "allGroups": "全部",
  "importLead": "上传 ePartner DCMS 导出的 CSV，系统按伙伴编号自动分到各组。",
- "importCount": "目前有 {n} 位成员填了资料。"
+ "importCount": "目前有 {n} 位成员填了资料。",
+ "dhgFormula": "DHG 大目标 = 三个 GM 组目标加起来",
+ "gmNotSet": "GM 还没设定",
+ "dhgPartial": "还有 {n} 组没设定目标，DHG 大目标暂时不完整。"
 }

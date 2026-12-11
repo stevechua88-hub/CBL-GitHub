@@ -49,5 +49,11 @@
   "pendingBody": "{n} 位伙伴申请修改目标。",
   "rejectedTitle": "目标修改没有获批准",
   "rejectedBody": "请到“目标”查看。"
+ },
+ "gt": {
+  "gmTitle": "请设定本组 {y} 年目标",
+  "gmBody": "整组目标由你（GM）自己设定，会自动加进 DHG 大目标。到「设置 → 整组目标」填写。",
+  "headTitle": "有 GM 组还没设定目标",
+  "headBody": "还没设定：{names}。DHG 大目标会在他们设定后自动加总。"
  }
 }
