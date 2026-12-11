@@ -1,5 +1,5 @@
 {
- "appTitle": "2027 Performance Command Center",
+ "appTitle": "DHG 2027 Performance Command Center",
  "loading": "Loading…",
  "months": [
   "Jan",
@@ -19,17 +19,22 @@
  "roles": {
   "gm": "GM",
   "um": "UM",
-  "agent": "Partner"
+  "agent": "Partner",
+  "head": "DHG Head",
+  "partner": "Partner",
+  "assistant": "Assistant"
  },
  "nav": {
   "dashboard": "Dashboard",
-  "goals": "My Goals",
-  "activity": "Daily Activity",
+  "goals": "Goals",
+  "activity": "Activity",
   "reports": "Reports",
-  "team": "Team Management",
-  "ranking": "Partner Ranking",
+  "team": "Team",
+  "ranking": "Ranking",
   "tasks": "Reminders & Tasks",
-  "account": "Settings"
+  "account": "Settings",
+  "home": "Home",
+  "import": "Import"
  },
  "timeProgress": "Time progress",
  "alert": {
@@ -159,14 +164,36 @@
   "failed": "Export failed. Please try again."
  },
  "login": {
-  "lead": "Sign in with your Google account (Gmail). Only partners the GM has added to the list can use the app.",
+  "lead": "Sign in with your Gmail and password.",
   "google": "Sign in with Google",
   "note": "The first time, a Google window opens — just choose your Gmail.",
   "signOut": "Sign out",
   "switch": "Sign in with another Gmail",
   "failed": "Sign-in failed. Please try again.",
   "notAllowedTitle": "You're not on the list yet",
-  "notAllowed": "You signed in as {e}, but this email is not on the GM's partner list yet. Send this email to your GM; once added, open the app again."
+  "notAllowed": "You signed in as {e}, but this email is not on the member list yet. Send it to your GM; once added, open the app again.",
+  "regLead": "First time: enter your Gmail (the same one you gave the GM) and choose a password of at least 6 characters.",
+  "pw": "Password",
+  "pwHelp": "At least 6 characters; numbers are fine",
+  "pw2": "Enter the password again",
+  "loginBtn": "Sign in",
+  "registerBtn": "Register and enter",
+  "firstTime": "First time? Register here",
+  "haveAccount": "Already registered? Sign in here",
+  "forgot": "Forgot password",
+  "gmNote": "GM only:",
+  "resetSent": "A password reset email has been sent to {e}. Open it and follow the link to set a new password (check Spam if you cannot find it).",
+  "e": {
+   "wrong": "Wrong Gmail or password. First time? Tap “Register” first.",
+   "exists": "This Gmail is already registered. Please sign in, or tap “Forgot password”.",
+   "weak": "The password must be at least 6 characters.",
+   "email": "Please enter a valid Gmail address.",
+   "many": "Too many attempts. Please try again in a few minutes.",
+   "disabled": "Email sign-in is not turned on yet. Please tell your GM.",
+   "network": "Network problem. Please check your connection and try again.",
+   "mismatch": "The two passwords do not match.",
+   "forgotEmail": "Enter your Gmail above first, then tap “Forgot password”."
+  }
  },
  "access": {
   "title": "Partner list (who can sign in)",
@@ -178,7 +205,7 @@
   "bad": "Please enter a valid email address.",
   "added": "Added {e}",
   "rmAsk": "Remove {e} from the list? They won't be able to sign in, but their past data is kept.",
-  "link": "App link:"
+  "link": "Registration link (send it to partners):"
  },
  "install": {
   "title": "Install on your phone",
@@ -187,5 +214,30 @@
   "ios": "iPhone: open this link in Safari, tap Share → Add to Home Screen.",
   "android": "Android: open in Chrome, tap ⋮ at the top right → Install app or Add to Home screen.",
   "done": "Installed."
+ },
+ "notify": {
+  "title": "Registration alerts (email)",
+  "help": "When a partner registers, an email goes to stevechua88@gmail.com. Set up the Google Apps Script first, then paste its link here.",
+  "on": "Status: on.",
+  "off": "Status: off.",
+  "url": "Apps Script link",
+  "bad": "Wrong link format. It should look like https://script.google.com/macros/s/…/exec"
+ },
+ "group": "Group",
+ "groups": {
+  "title": "Group targets",
+  "name": "Group name",
+  "newName": "New GM group",
+  "add": "Add group"
+ },
+ "roster": {
+  "title": "Members (who can register)",
+  "help": "Only Gmail addresses listed here can register. Choose the role and group; partners can be assigned to a UM.",
+  "add": "Add or change a member",
+  "edit": "Edit",
+  "save": "Save member",
+  "unit": "UM",
+  "noUm": "None (reports to GM)",
+  "isHead": "This is the DHG Head's Gmail; no need to add it."
  }
 }

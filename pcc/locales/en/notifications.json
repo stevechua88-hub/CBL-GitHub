@@ -43,5 +43,11 @@
   "goal": "Submit annual personal goals",
   "weekly": "Weekly Report due",
   "monthly": "{month} Monthly Report due"
+ },
+ "req": {
+  "pendingTitle": "Goal changes need your approval",
+  "pendingBody": "{n} partners asked to change their goals.",
+  "rejectedTitle": "Goal change not approved",
+  "rejectedBody": "See Goals for details."
  }
 }

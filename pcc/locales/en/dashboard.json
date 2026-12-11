@@ -23,7 +23,7 @@
  "rankLater": "Your rank appears once production figures are in.",
  "noReminders": "No reminders right now.",
  "teamTitle": "Team Management",
- "teamLead": "Tap a partner to view their goals, write feedback and record coaching. Only the partner can change their own goals.",
+ "teamLead": "Tap a partner to view goals, approve changes, write feedback and record coaching.",
  "noMembers": "No team members yet. Members appear here after they sign in from the invitation link and fill in their profile.",
  "importTitle": "Import DCMS production",
  "importHelp": "Upload a CSV with a header row. Partner codes must match the codes in members' profiles. A month already entered is overwritten.",
@@ -51,5 +51,20 @@
   "ytd": "Year to date"
  },
  "noData": "No data yet.",
- "chooseCsv": "Choose CSV file"
+ "chooseCsv": "Choose CSV file",
+ "hello": "Hello, {name}",
+ "dhgTotal": "DHG total",
+ "dhgLater": "The DHG total appears after the DHG Head or assistant updates production.",
+ "groupsTitle": "GM groups",
+ "myGroup": "My group",
+ "myUnit": "My unit",
+ "myProgress": "My progress",
+ "noTarget": "No target set yet",
+ "submitted": "Goals submitted",
+ "pendingN": "{n} changes awaiting approval",
+ "redN": "{n} on red",
+ "openTeam": "View partners",
+ "allGroups": "All",
+ "importLead": "Upload the CSV exported from ePartner DCMS; rows are matched to partners by code and their groups automatically.",
+ "importCount": "{n} members have filled in their profile."
 }

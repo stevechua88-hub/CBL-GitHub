@@ -1,6 +1,6 @@
 {
  "dailyTitle": "Daily Activity",
- "dailyLead": "Take one minute each day to log today's activity.",
+ "dailyLead": "Tap + or − to record today's numbers, then Save.",
  "closedAnp": "ANP closed",
  "weekOf": "Week of {d}",
  "title": "Weekly and Monthly Reports",
@@ -28,5 +28,8 @@
  "missing": "Missing",
  "thisWeek": "This week's activity",
  "recent": "Recent weekly reports",
- "none": "No reports yet."
+ "none": "No reports yet.",
+ "dayDone": "Logged",
+ "updateDay": "Update",
+ "weekGoalShort": "weekly goal {n}"
 }
