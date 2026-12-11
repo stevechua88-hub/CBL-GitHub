@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CBL 2027 Performance Command Center</title>
+<title>DHG 2027 Performance Command Center</title>
 <meta name="theme-color" content="#1240e0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -97,6 +97,15 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--zone)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
 .seg button{border:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:40px;font:500 14px Inter,"Noto Sans SC",sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--co);color:#fff}
+.steppers{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin:14px 0}
+.stp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.stp-l{font-weight:600;font-size:14.5px;margin-bottom:6px}
+.stp-c{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stp-c output{font:600 30px/1 "Space Grotesk",Inter,sans-serif;min-width:2.5ch;text-align:center}
+.sb{width:56px;height:56px;border-radius:14px;border:1px solid var(--co2);background:var(--zone);color:var(--co2);font:600 28px/1 Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.sb:active{background:var(--co);color:#fff}
+.b.sm{min-height:36px;padding:6px 12px;font-size:13.5px}
+.list li .b.sm{flex:none;align-self:center}
 .notice{padding:12px 14px;border-radius:10px;background:var(--zone);font-size:14px;margin-bottom:14px}
 @media(prefers-reduced-motion:no-preference){.gauge>i{transition:width .6s ease}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}}
@@ -105,7 +114,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--zone)}
 </head>
 <body>
 <header class="strip">
-  <div class="brand" id="brand">CBL Group · 2027<small id="brandSub">&nbsp;</small></div>
+  <div class="brand" id="brand">DHG · 2027<small id="brandSub">&nbsp;</small></div>
   <div class="who" id="who"></div>
   <div class="lang" role="group" aria-label="Language / 语言">
     <button type="button" data-lang="zh" aria-pressed="true" lang="zh">中文</button>
