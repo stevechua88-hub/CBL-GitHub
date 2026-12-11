@@ -1,7 +1,8 @@
 {
-  "name": "E-Sub 资料表格填写",
-  "short_name": "E-Sub 表格",
-  "description": "电子投保资料表格：上传文件自动提取、分步填写、签名、下载 PDF",
+  "name": "ESUB",
+  "short_name": "ESUB",
+  "description": "ESUB 电子投保资料表格：上传文件自动提取、分步填写、签名、下载 PDF",
+  "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

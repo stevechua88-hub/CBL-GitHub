@@ -9,7 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="E-Sub 表格">
+<meta name="apple-mobile-web-app-title" content="ESUB">
+<meta name="application-name" content="ESUB">
+<link rel="icon" type="image/png" href="favicon-32.png">
 <title>E-Sub 资料表格填写</title>
 <style>
 /* VOICE: calm, clinical office tool – a well-run underwriting desk
@@ -110,6 +112,23 @@ table.ed td input,table.ed td select{min-height:38px;font-size:15px}
 .modal tr.pick{background:#eaf2fc}
 .modal tbody tr{cursor:pointer}
 .in-art #bPrint{display:none}
+
+#bInstall{background:var(--gold);color:#1a1a1a;border-color:var(--gold);font-weight:600}
+.iban{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;box-shadow:0 8px 28px rgba(15,25,40,.25);padding:12px 14px;display:none;gap:12px;align-items:center}
+.iban.on{display:flex}
+.iban img{width:46px;height:46px;border-radius:11px;flex:none}
+.iban b{display:block;color:var(--navy);font-size:15px}
+.iban span{font-size:13px;color:var(--mute)}
+.iban .x{background:none;border:0;font-size:22px;color:var(--mute);min-height:40px;padding:0 6px}
+.isteps{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
+.isteps li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.45}
+.isteps li::before{counter-increment:s;content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.ikey{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#f3f5f8;border-radius:6px;padding:1px 7px;font-weight:600;white-space:nowrap}
+.ikey svg{width:16px;height:16px}
+.iwarn{background:#fff6c7;border:1px solid #ecd98a;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:12px}
+.iqr[hidden]{display:none}
+.iqr{display:flex;gap:14px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.iqr img{width:120px;height:120px;flex:none}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17202b;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;z-index:60;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .busy{font-size:12.5px;color:var(--navy);margin-top:6px}
@@ -227,6 +246,13 @@ table.ed td input,table.ed td select{min-height:38px;font-size:15px}
 </div></div>
 <div class="modal" id="askModal"><div class="box" style="max-width:420px"><p id="askMsg" style="margin:0 0 14px;white-space:pre-line;font-size:15px"></p><div class="row" style="justify-content:flex-end"><button id="askNo">取消</button><button class="pri" id="askYes">确定</button></div></div></div>
 <div class="modal" id="shareModal"><div class="box" style="max-width:420px;text-align:center"><p style="margin:0 0 4px;font-size:16px;font-weight:600;color:var(--navy)">PDF 已准备好 ✓</p><p class="note" id="shareName" style="margin:0 0 14px;word-break:break-all"></p><div style="display:grid;gap:10px"><button class="gold" id="shareGo">保存到"文件" / 打印 / WhatsApp</button><button id="shareDl">直接下载</button><button id="shareX">关闭</button></div></div></div>
+
+<div class="iban" id="iBan"><img src="icon-192.png" alt=""><div style="flex:1"><b>安装 ESUB App</b><span>放到手机桌面，一按就打开，没网络也能填</span></div><button class="pri" id="iBanGo">安装</button><button class="x" id="iBanX" aria-label="关闭">×</button></div>
+<div class="modal" id="iModal"><div class="box" style="max-width:460px">
+  <div class="row" style="justify-content:space-between;align-items:center"><div class="row"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px"><div><b style="font-size:17px;color:var(--navy)">安装 ESUB App</b><div class="note">装好后桌面图标显示 "ESUB"</div></div></div><button id="iClose" style="border:0;font-size:22px">×</button></div>
+  <div id="iBody"></div>
+  <div class="iqr" id="iQr"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoCAIAAABkZftOAAAG8UlEQVR4Xu3dwY0kxxVFUY1AQ+gHnZFpckZ+0JMmCG6Viwf85K3mnLPOyYyMqotYfNT0j6+vr38Bf69//72PA/4kPAgIDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CwoOA8CAgPAgIDwK/rM/89bf/rP8k8fv//vt/n/u0/qfrV+v91+s/zdvr/+7ftydOPAgIDwLCg4DwICA8CAgPAsKDwDzHe3I1B1utc56r+d46v1rX+eTqPuvndfXcdd+++/ftiRMPAsKDgPAgIDwICA8CwoOA8CBwNsd7cjX/WedOV+tZ17/OqZ6uX++zvu/6Xk+u5qJX3n6vK048CAgPAsKDgPAgIDwICA8CwoPA63O8T7POA9d52ttzpHU9b/u09XwXTjwICA8CwoOA8CAgPAgIDwLCg8BPN8e7ss7rPu36irnfX5x4EBAeBIQHAeFBQHgQEB4EhAeB1+d46+/f3rbO056s73U1v1rvc3X91T6s+7Z6+/5XnHgQEB4EhAcB4UFAeBAQHgSEB4GzOd7VfKyy/p23J1dzs0+bR637c3X9us/fhRMPAsKDgPAgIDwICA8CwoOA8CDw4+vrK3js5/mnzt/W91qt89tPm09WnHgQEB4EhAcB4UFAeBAQHgSEB4F5jrfOhdbrV582R1rft1r/28+t7r/OCa8+r/W5TjwICA8CwoOA8CAgPAgIDwLCg8D8/2qu84r1/1d88nSfdT3r3Ga1rmfdn7fX/2mu3vfqPleceBAQHgSEBwHhQUB4EBAeBIQHgXmO92T9/dWTdQ729nxmvf/VPqyunrvOFdfP69Nc7dvKiQcB4UFAeBAQHgSEBwHhQUB4EDj7fzVXb8+LqvnbOtda17la7391/Xexfg+frJ+7Ew8CwoOA8CAgPAgIDwLCg4DwIDD/Hm+dV6y/d7qaq6zefu66D0+u7nPlat+u7vNk/d6u16+ceBAQHgSEBwHhQUB4EBAeBIQHgXmOV7maq6y/N7uaL13d58nb9/+0+WG1D+tznzjxICA8CAgPAsKDgPAgIDwICA8C8xzvap6z3uftOdXqaq74s1n3bb1+ndOu1u/tEyceBIQHAeFBQHgQEB4EhAcB4UFg/vt4T9b5ydU8ZJ3vvX39al3Pk6t519X91+9JZd23K048CAgPAsKDgPAgIDwICA8CwoPA/Hu8t61zlbfngU/W+dvb1z+p5qvrc9f1X30u6/dn/X4+ceJBQHgQEB4EhAcB4UFAeBAQHgRen+O9Pc9Z52PfxTpfWvd5vf7J1TpXV/O09T5X++bEg4DwICA8CAgPAsKDgPAgIDwIzHO8dY7xdP06/3myrufqPlfPvbLOo672YbXOXa+ur973iRMPAsKDgPAgIDwICA8CwoOA8CDw+t/He7LOnda52TonvJoXXT33ydv3X1Wfy9v7s77XyokHAeFBQHgQEB4EhAcB4UFAeBCYf4+3WudjT67u82Sdj11Zn1vtw9Nz1/VczW/X78mnceJBQHgQEB4EhAcB4UFAeBAQHgTOfo/3ZJ1TPbma/6xzp8rb73vl6vNdrftz5ep3ek48CAgPAsKDgPAgIDwICA8CwoPAPMdb5zZX85b1uat1nVfznPW91nU+Wdd/dX2l2rcnTjwICA8CwoOA8CAgPAgIDwLCg8A8x1utc6onV3OY1dX8qlr/k/VzWX/HuL7vup4rV+tc7+PEg4DwICA8CAgPAsKDgPAgIDwIzHO8dd6yzn+evH2f1boPV9Z50aep9u1t6+fixIOA8CAgPAgIDwLCg4DwICA8CMxzvO9u/X3dk/U+V9c/WedI63quvP3c73J/Jx4EhAcB4UFAeBAQHgSEBwHhQeCX9Znf5fdUV3Ot1dtzpKvfJT5ZP991n1dX+/lp7+XEg4DwICA8CAgPAsKDgPAgIDwIzHO8J2/Pc5582nxmXc/Vfq7zvavP6+p9r/ZhdbUPKyceBIQHAeFBQHgQEB4EhAcB4UHgbI735GrOU81brn4Ptu7POpe7sr7v1TqvvidPrr4/V/dx4kFAeBAQHgSEBwHhQUB4EBAeBF6f4/1TrXOn9frVOk9b53Wrdd61ruft/Vzvv76vEw8CwoOA8CAgPAgIDwLCg4DwIPDTzfHWedFqnaet85/Vup51fvVkfe7b+/D2575y4kFAeBAQHgSEBwHhQUB4EBAeBF6f4709n1l92nqeXM3T1vus+3N1/0+bs637sHLiQUB4EBAeBIQHAeFBQHgQEB4EzuZ46zynss6LruY5V79PW/d5fe7b1vWv16/W78N6/RMnHgSEBwHhQUB4EBAeBIQHAeFB4MfX11fwWPi5OfEgIDwICA8CwoOA8CAgPAgIDwLCg4DwICA8CAgPAsKDgPAgIDwICA8CfwCCz9DPuRL/BwAAAABJRU5ErkJggg==" alt="QR"><div class="note">用手机相机扫描这个 QR，打开后按上面的步骤安装。<br><b style="color:var(--navy);word-break:break-all">https://stevechua88-hub.github.io/CBL-GitHub/esub/</b></div></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="lib/pdf.min.js"></script>
@@ -941,6 +967,54 @@ $('#bDemo').onclick = async () => {
 };
 
 render(); listFiles();
+
+/* ================= INSTALL HELPER ================= */
+{
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  const isAndroid = /Android/i.test(ua);
+  const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|MicroMessenger|; wv\)/i.test(ua);
+  const iosOther = isIOS && /CriOS|FxiOS|EdgiOS/.test(ua);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let deferred = null;
+  const btn = document.createElement('button'); btn.id = 'bInstall'; btn.textContent = '📲 安装 App';
+  document.querySelector('header.top').insertBefore(btn, document.getElementById('bDemo'));
+  const ban = document.getElementById('iBan'), modal = document.getElementById('iModal'), body = document.getElementById('iBody');
+  const hideAll = () => { btn.hidden = true; ban.classList.remove('on') };
+  if (standalone) hideAll();
+  const K = 'esub-install-dismiss';
+  const dismissed = () => { try { return Date.now() - (+localStorage.getItem(K)||0) < 3*864e5 } catch(e){ return false } };
+  if (!standalone && (isIOS || isAndroid) && !dismissed()) setTimeout(() => ban.classList.add('on'), 1500);
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!standalone) btn.hidden = false });
+  window.addEventListener('appinstalled', () => { hideAll(); modal.classList.remove('on'); toast('已安装 ✓ 桌面上找 "ESUB" 图标') });
+  const steps = () => {
+    const S = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f6fd1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>', A = '<svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>', D = '<svg viewBox="0 0 24 24" fill="#333"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+    if (inApp) return `<div class="iwarn">你现在是在 WhatsApp / Facebook 里面打开的，这里不能安装。</div><ol class="isteps"><li><span>按右上角 <span class="ikey">${D}</span> 或 <span class="ikey">${S}</span></span></li><li><span>选 <b>${isIOS?'用 Safari 打开':'用 Chrome 打开'}</b></span></li><li><span>打开后再按一次 <b>📲 安装 App</b></span></li></ol>`;
+    if (isIOS) return `<ol class="isteps">
+      ${iosOther ? '<li><span>建议用 <b>Safari</b> 打开这个网址（Chrome 也可以，步骤相同）</span></li>' : ''}
+      <li><span>按 Safari 的分享图标 <span class="ikey">${S} 分享</span><br><span class="note">iPhone 在屏幕最下方；iPad 在右上角网址旁边</span></span></li>
+      <li><span>往下滑，选 <span class="ikey">${A} 添加到主屏幕</span></span></li>
+      <li><span>名称保持 <b>ESUB</b>，按右上角 <b>添加</b></span></li></ol>
+      <div class="iwarn">装好后请从桌面的 <b>ESUB</b> 图标打开。iPhone / iPad 只能用这个方法安装（Apple 不允许网页直接安装）。</div>`;
+    if (isAndroid) return `<ol class="isteps">
+      <li><span>用 <b>Chrome</b> 打开这个网址</span></li>
+      <li><span>按右上角 <span class="ikey">${D}</span></span></li>
+      <li><span>选 <b>安装应用</b>（或 <b>添加到主屏幕</b> → <b>安装</b>）</span></li></ol>
+      <div class="iwarn">Samsung 浏览器：按下方 <b>☰</b> → <b>添加页面至</b> → <b>主屏幕</b>。</div>`;
+    return `<ol class="isteps"><li><span>用 <b>Chrome</b> 或 <b>Edge</b> 打开</span></li><li><span>按网址栏右边的 <b>安装</b> 图标 ⊕，或右上角 <span class="ikey">${D}</span> → <b>安装 ESUB</b></span></li></ol>
+      <div class="iwarn">要装在手机或 iPad：用手机扫描下面的 QR。</div>`;
+  };
+  const openHelp = () => { body.innerHTML = steps(); document.getElementById('iQr').hidden = isIOS || isAndroid; modal.classList.add('on') };
+  const doInstall = async () => {
+    ban.classList.remove('on');
+    if (deferred) { deferred.prompt(); const r = await deferred.userChoice.catch(()=>({})); deferred = null; if (r.outcome !== 'accepted') openHelp(); return }
+    openHelp();
+  };
+  btn.onclick = doInstall;
+  document.getElementById('iBanGo').onclick = doInstall;
+  document.getElementById('iBanX').onclick = () => { ban.classList.remove('on'); try { localStorage.setItem(K, Date.now()) } catch(e){} };
+  document.getElementById('iClose').onclick = () => modal.classList.remove('on');
+}
 if ('serviceWorker' in navigator && location.protocol==='https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
