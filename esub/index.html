@@ -112,6 +112,11 @@ table.ed td input,table.ed td select{min-height:38px;font-size:15px}
 .modal tr.pick{background:#eaf2fc}
 .modal tbody tr{cursor:pointer}
 .in-art #bPrint{display:none}
+.client-only{display:none}
+.client .client-only{display:block}
+.client .agent-only{display:none!important}
+.client #bPrint{display:none}
+.sendsteps{text-align:left;margin:12px 0;padding-left:20px;font-size:15px;line-height:1.7}
 
 #bInstall{background:var(--gold);color:#1a1a1a;border-color:var(--gold);font-weight:600}
 .iban{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;box-shadow:0 8px 28px rgba(15,25,40,.25);padding:12px 14px;display:none;gap:12px;align-items:center}
@@ -182,15 +187,16 @@ table.ed td input,table.ed td select{min-height:38px;font-size:15px}
 </head>
 <body>
 <header class="top">
-  <h1>E-Sub Data Form 电子投保资料表格<small>上传文件自动提取 · 分步填写 · 预览打印</small></h1>
+  <h1>E-Sub Data Form 电子投保资料表格<small class="agent-only">上传文件自动提取 · 分步填写 · 预览打印</small><small class="client-only" id="cSub">请分步填写，完成后按"发送给顾问"</small></h1>
   <span class="pill">🔒 资料只保存在本机浏览器</span>
-  <button class="ghost" id="bDemo">试用示例资料</button>
-  <button class="ghost" id="bClear">清除全部</button>
+  <button class="ghost agent-only" id="bDemo">试用示例资料</button>
+  <button class="ghost agent-only" id="bClear">清除全部</button>
 </header>
 
 <div class="wrap">
 <aside>
-  <div class="card">
+  <div class="card client-only" id="cAgent"></div>
+  <div class="card agent-only">
     <h3>① 上传文件 Upload</h3>
     <div class="drop" id="drop" tabindex="0"><b>拖放或点击选择文件</b>PDF · Excel / CSV · 图片 (JPG/PNG)<br><span class="note">IC 照片、旧保单、体检报告、客户名单</span></div>
     <input type="file" id="fileIn" multiple accept=".pdf,.xlsx,.xls,.csv,image/*" hidden>
@@ -205,18 +211,19 @@ table.ed td input,table.ed td select{min-height:38px;font-size:15px}
     <ul class="files" id="fileList"></ul>
     <div class="safe">✔ 文件在本机读取，不会上传到任何服务器</div>
   </div>
-  <div class="card" id="candCard" hidden>
+  <div class="card agent-only" id="candCard" hidden>
     <h3>② 提取结果 Extracted</h3>
     <p class="note" style="margin:0 0 8px">黄色 = 已自动填入（请核对）。已有资料的字段不会被覆盖，可在下面点"替换"。</p>
     <div class="cands" id="cands"></div>
   </div>
   <div class="card">
-    <h3>③ 完成进度</h3>
+    <h3><span class="agent-only">③ </span>完成进度</h3>
     <div class="bar"><i id="pbar"></i></div>
     <div class="row" style="justify-content:space-between;margin-top:6px"><span class="note" id="ptext"></span></div>
     <ul class="miss" id="missList"></ul>
   </div>
-  <div class="card">
+  <div class="card client-only"><button class="gold" id="bSend2" style="width:100%;font-size:16px;min-height:48px">📤 发送给顾问</button><p class="note" style="margin:8px 0 0">资料只暂存在你的手机里，按发送后由你自己用 WhatsApp 传给顾问。</p></div>
+  <div class="card agent-only">
     <h3>保存 / 导出</h3>
     <div class="row">
       <button id="bJson">导出 JSON</button>
@@ -246,6 +253,7 @@ table.ed td input,table.ed td select{min-height:38px;font-size:15px}
 </div></div>
 <div class="modal" id="askModal"><div class="box" style="max-width:420px"><p id="askMsg" style="margin:0 0 14px;white-space:pre-line;font-size:15px"></p><div class="row" style="justify-content:flex-end"><button id="askNo">取消</button><button class="pri" id="askYes">确定</button></div></div></div>
 <div class="modal" id="shareModal"><div class="box" style="max-width:420px;text-align:center"><p style="margin:0 0 4px;font-size:16px;font-weight:600;color:var(--navy)">PDF 已准备好 ✓</p><p class="note" id="shareName" style="margin:0 0 14px;word-break:break-all"></p><div style="display:grid;gap:10px"><button class="gold" id="shareGo">保存到"文件" / 打印 / WhatsApp</button><button id="shareDl">直接下载</button><button id="shareX">关闭</button></div></div></div>
+<div class="modal" id="sendModal"><div class="box" style="max-width:440px;text-align:center"><p style="margin:0 0 4px;font-size:17px;font-weight:700;color:var(--navy)">表格已准备好 ✓</p><p class="note" id="sendName" style="margin:0;word-break:break-all"></p><ol class="sendsteps" id="sendSteps"></ol><div style="display:grid;gap:10px"><button class="gold" id="sendGo" style="font-size:16px;min-height:50px">📤 用 WhatsApp 发送</button><a class="btn" id="sendChat" target="_blank" rel="noopener" style="text-decoration:none;display:grid;place-items:center" hidden></a><button id="sendDl">⬇ 下载 PDF（自己发送）</button><button id="sendX">关闭</button></div></div></div>
 
 <div class="iban" id="iBan"><img src="icon-192.png" alt=""><div style="flex:1"><b>安装 ESUB App</b><span>放到手机桌面，一按就打开，没网络也能填</span></div><button class="pri" id="iBanGo">安装</button><button class="x" id="iBanX" aria-label="关闭">×</button></div>
 <div class="modal" id="iModal"><div class="box" style="max-width:460px">
@@ -329,7 +337,12 @@ const OPT = {
 const E_ROWS = 4;
 
 /* ================= STATE ================= */
-const KEY = 'esub-form-v1';
+const CLIENT = !!window.ESUB_CLIENT;
+const QS = new URLSearchParams(location.search);
+const AGENT = { name: (QS.get('n') || '蔡文隆').slice(0,40), wa: (QS.get('wa') || '60105380033').replace(/\D/g,'').replace(/^0/,'60').slice(0,15) };
+const waShow = n => { const d = n.replace(/^60/,'0'); return d.length>=10 ? d.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2 $3') : d };
+if (CLIENT) document.documentElement.classList.add('client');
+const KEY = CLIENT ? 'esub-client-v1' : 'esub-form-v1';
 let D = {}, S = {}, C = {}, same = true, cur = 0, cands = [], files = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({D,S,C,same,cur})) } catch(e){} };
 try { const o = JSON.parse(localStorage.getItem(KEY)||'null'); if (o) ({D={},S={},C={},same=true,cur=0} = o) } catch(e){}
@@ -386,7 +399,7 @@ function qCard(q){
   }).join('');
   return `<div class="q" id="q-${q.id}"><div class="t">${esc(q.en)}</div><div class="z">${esc(q.zh)}</div><div class="ans">${blocks}</div></div>`;
 }
-const confirmBox = i => `<label class="confirm"><input type="checkbox" data-c="${i}"${C[i]?' checked':''}> 我已和客户核对这部分资料 · I have checked this section</label>`;
+const confirmBox = i => `<label class="confirm"><input type="checkbox" data-c="${i}"${C[i]?' checked':''}> ${CLIENT?'我已核对这部分资料，确认无误':'我已和客户核对这部分资料'} · I have checked this section</label>`;
 const navBtns = i => `<div class="navbtns">${i>0?`<button data-go="${i-1}">← 上一步</button>`:'<span></span>'}${i<STEPS.length-1?`<button class="pri" data-go="${i+1}">下一步 →</button>`:''}</div>`;
 
 function render(){
@@ -433,11 +446,11 @@ function render(){
   // step 5
   st[5] = sec('S','Supplementary Information for New Policy Application','新保单申请补充资料', `<div class="grp">The following questions help us better understand your insurance needs.<div>以下问题有助我们更准确地了解您的保险需求，以便推荐合适的保险计划。联合申请人如没有可留空。</div></div>${Q.filter(q=>q.sec==='S').map(qCard).join('')}`) +
     sec('✍','Signature Blocks','签名栏', `<div class="in"><p class="note" style="margin-top:0">受保人和提名人的姓名、身份证号码会自动从第1部分带入每一页签名栏。可以在下面直接签名（用手指、触控笔或鼠标），签名会出现在 PDF 每一页的签名栏；不签就留空，打印后亲笔签署。</p><div class="grid2">
-      ${fld('W.Name','Witness Name','见证人姓名',{req:1})}${fld('W.NRIC','Witness NRIC No','见证人身份证号码',{nric:1,req:1})}</div>
-      <div class="pads">${[['LA','受保人签名 Life Assured'],['PR','提名人签名 Proposer'],['W','见证人签名 Witness']].map(([w,t])=>`<div class="pad"><b>${t}</b><canvas width="600" height="200" data-sig="${w}"></canvas><div class="row"><span class="st" data-sigst="${w}">${D['SIG.'+w]?'✓ 已签名':''}</span><button type="button" data-sigclr="${w}">清除重签</button></div></div>`).join('')}</div></div>`) + confirmBox(5);
+      ${CLIENT ? '' : fld('W.Name','Witness Name','见证人姓名',{req:1}) + fld('W.NRIC','Witness NRIC No','见证人身份证号码',{nric:1,req:1})}</div>
+      <div class="pads">${[['LA','受保人签名 Life Assured'],['PR','提名人签名 Proposer'],['W','见证人签名 Witness']].filter(([w])=>!(CLIENT&&w==='W')).map(([w,t])=>`<div class="pad"><b>${t}</b><canvas width="600" height="200" data-sig="${w}"></canvas><div class="row"><span class="st" data-sigst="${w}">${D['SIG.'+w]?'✓ 已签名':''}</span><button type="button" data-sigclr="${w}">清除重签</button></div></div>`).join('')}</div></div>`) + confirmBox(5);
   // step 6
   st[6] = `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><b style="color:var(--navy)">A4 预览（7页，同原表格顺序）</b><div class="note">按"下载 PDF"直接存成 PDF 文件（7页 A4）。打印时选 A4、边距"无"，并勾选"背景图形"。</div></div>
-    <div class="row"><button class="gold" id="bPdf">⬇ 下载 PDF</button><button id="bPrint">🖨 打印</button></div></div><div class="busy" id="pdfBusy"></div><ul class="miss" id="missList2"></ul></div><div id="printArea"></div>`;
+    <div class="row">${CLIENT?'<button class="gold" id="bSend" style="font-size:16px">📤 发送给顾问</button><button id="bPdf">⬇ 下载 PDF</button>':'<button class="gold" id="bPdf">⬇ 下载 PDF</button><button id="bPrint">🖨 打印</button>'}</div></div><div class="busy" id="pdfBusy"></div><ul class="miss" id="missList2"></ul></div><div id="printArea"></div>`;
   $('#form').innerHTML = st.map((h,i)=>`<div class="step" id="step${i}">${h}${navBtns(i)}</div>`).join('');
   go(cur, true);
   initPads();
@@ -522,7 +535,7 @@ function required(){
   }));
   add('H.Mode','缴费方式',4); add('H.Method','付款方式',4);
   add('I.1.Name','受益人一 全名',4); add('I.1.NRIC','受益人一 身份证号码',4); add('I.1.Rel','受益人一 关系',4);
-  add('W.Name','见证人姓名',5); add('W.NRIC','见证人身份证号码',5);
+  if (!CLIENT) { add('W.Name','见证人姓名',5); add('W.NRIC','见证人身份证号码',5); }
   for (let i=0;i<6;i++) R.push([`C${i}`, `第${i+1}步「${STEPS[i]}」未勾选核对`, i, !!C[i]]);
   return R;
 }
@@ -587,6 +600,7 @@ document.addEventListener('click', e => {
   if (t.dataset.sigclr) { const w=t.dataset.sigclr, cv=document.querySelector(`canvas[data-sig="${w}"]`); cv.getContext('2d').clearRect(0,0,cv.width,cv.height); delete D['SIG.'+w]; const s=document.querySelector(`[data-sigst="${w}"]`); if (s) s.textContent=''; save(); }
   if (t.id==='bPrint') { buildPrint(); window.print(); }
   if (t.id==='bPdf' || t.id==='bPdf2') makePdf(t);
+  if (t.id==='bSend' || t.id==='bSend2') makePdf(t, 'send');
   if (t.dataset.apply!==undefined) applyCand(+t.dataset.apply, true);
 });
 
@@ -864,11 +878,11 @@ async function snapSheet(el){
   return html2canvas(el, {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, scrollX:0, scrollY:0, windowWidth:Math.max(1200,document.documentElement.clientWidth), windowHeight:document.documentElement.clientHeight});
 }
 let pdfBusy = false;
-async function makePdf(btn){
+async function makePdf(btn, mode){
   if (pdfBusy) return;
   if ((!window.htmlToImage && !window.html2canvas) || !window.jspdf) return libMissing('PDF 工具');
   const miss = required().filter(r=>!r[3]).length;
-  if (miss && !(await askConfirm(`还有 ${miss} 项未完成，仍要下载 PDF 吗？\nStill ${miss} item(s) missing. Download anyway?`))) return;
+  if (miss && !(await askConfirm(mode==='send' ? `还有 ${miss} 项未填写或未勾选核对。\n仍要发送吗？（未完成的项目可点左边红字查看）` : `还有 ${miss} 项未完成，仍要下载 PDF 吗？\nStill ${miss} item(s) missing. Download anyway?`))) return;
   pdfBusy = true; const old = btn.textContent; btn.textContent = '生成中…'; btn.disabled = true;
   if (cur!==6) go(6, true); else buildPrint();
   const area = $('#printArea'); area.classList.add('cap');
@@ -893,9 +907,37 @@ async function makePdf(btn){
     }
     const name = fname('pdf');
     msg('');
-    if (await saveFile(name, doc.output('blob'))) toast('已下载：' + name);
+    if (mode==='send') sendSheet(name, doc.output('blob'));
+    else if (await saveFile(name, doc.output('blob'))) toast('已下载：' + name);
   } catch(err) { console.error(err); toast('PDF 生成失败，请改用"打印"→"另存为 PDF"') }
   finally { area.classList.remove('cap'); window.scrollTo(0, cur===6 ? 0 : y0); msg(''); btn.textContent = old; btn.disabled = false; pdfBusy = false }
+}
+
+/* ================= CLIENT: SEND TO ADVISER ================= */
+function sendSheet(name, blob){
+  const file = (()=>{ try { return new File([blob], name, {type:'application/pdf'}) } catch(e){ return null } })();
+  const canFile = !!(file && navigator.canShare && navigator.canShare({files:[file]}));
+  const nm = AGENT.name, num = waShow(AGENT.wa);
+  const text = `${nm} 您好，这是我已填写的 E-Sub 资料表格（${D['LA.Name']||''}）。`;
+  $('#sendName').textContent = name;
+  $('#sendSteps').innerHTML = canFile
+    ? `<li>按下面金色按钮</li><li>在选单里选 <b>WhatsApp</b></li><li>选 <b>${esc(nm)}（${esc(num)}）</b>，按发送 ✓</li>`
+    : `<li>先按 <b>下载 PDF</b></li><li>再按 <b>打开 WhatsApp 聊天</b></li><li>在聊天里按 📎 附件，选刚下载的 PDF，发送 ✓</li>`;
+  $('#sendGo').hidden = !canFile;
+  const chat = $('#sendChat'); chat.style.display = canFile ? 'none' : 'grid';
+  chat.href = `https://wa.me/${AGENT.wa}?text=${encodeURIComponent(text)}`; chat.textContent = `💬 打开 WhatsApp 聊天（${num}）`;
+  $('#sendModal').classList.add('on');
+  const close = () => $('#sendModal').classList.remove('on');
+  $('#sendGo').onclick = async () => {
+    try { await navigator.share({files:[file], text, title:name}); close(); toast('已发送 ✓ 谢谢！') }
+    catch(e){ if (e && e.name==='AbortError') return; toast('分享失败，请改按"下载 PDF"'); $('#sendGo').hidden = true; chat.style.display = 'grid' }
+  };
+  $('#sendDl').onclick = () => { plainDownload(name, blob); toast('已下载，请在 WhatsApp 附上这个 PDF'); };
+  $('#sendX').onclick = close;
+}
+if (CLIENT) {
+  const c = $('#cAgent');
+  c.innerHTML = `<h3>你的顾问</h3><div style="font-size:16px;font-weight:600">${esc(AGENT.name)}</div><div class="note">WhatsApp：${esc(waShow(AGENT.wa))}</div><p class="note" style="margin:8px 0 0">填写时资料会自动暂存，关掉再打开也不会消失。</p>`;
 }
 
 /* ================= SAVE / EXPORT ================= */
