@@ -110,6 +110,12 @@ table.ed td input,table.ed td select{min-height:38px;font-size:15px}
 .client .agent-only{display:none!important}
 .client #bPrint{display:none}
 .sendsteps{text-align:left;margin:12px 0;padding-left:20px;font-size:15px;line-height:1.7}
+.ownacc{grid-column:1/-1;border:2px solid var(--gold);background:#fffbea;border-radius:10px;padding:12px 12px 2px}
+.ownacc .oh{font-weight:700;color:var(--navy);font-size:16.5px}
+.ownacc .on{font-size:13px;color:#8a6d00;margin:2px 0 10px}
+.sheet tr.own td{background:#fff6c7;border:.6mm solid #c9a227}
+.sheet tr.own b{color:#1f3a5f;font-size:10.5pt;letter-spacing:.02em}
+.sheet .ownrow{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:1mm;font-size:10pt}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17202b;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;z-index:60;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .busy{font-size:12.5px;color:var(--navy);margin-top:6px}
@@ -407,8 +413,7 @@ function render(){
     ${fld('H.HolderNRIC','Card Holder NRIC','持卡人身份证号码',{nric:1})}
     ${fld('H.Rel','(f) Relationship to Policy Holder','与保单持有人关系',{opt:OPT.Rel})}
     ${fld('H.SI','(g) Standing Instruction A/C','自动转账账户',{opt:OPT.SI})}
-    ${fld('H.Bank','Bank Name','银行名称')}
-    ${fld('H.Acc','Bank Account No.','银行账号')}</div>`) +
+    <div class="ownacc"><div class="oh">🏦 本人银行户口 Own Bank Account</div><div class="on">必须是保单持有人<b>本人名下</b>的银行户口 · Must be in the policyholder's own name</div><div class="grid2">${fld('H.Bank','Bank Name','银行名称')}${fld('H.Acc','Own Account No.','本人户口号码')}</div></div></div>`) +
     sec('I','Appointment of Nominees','受益人指定', `<div class="in grid2">${[1,2].map(n=>`<div class="pcol"><h4>Nominee ${n} 受益人${n===1?'一':'二'}</h4>
       ${fld(`I.${n}.Name`,'Full Name','全名',{req:n===1})}${fld(`I.${n}.NRIC`,'New NRIC No.','身份证号码',{nric:1,req:n===1})}${fld(`I.${n}.Rel`,'Relationship','关系',{req:n===1})}</div>`).join('')}</div>`) +
     sec('J','My Dependants','我的受抚养人', `<div class="in scroll"><table class="ed"><thead><tr><th>#</th>${J_COLS.map(c=>`<th>${c[1]} ${c[2]}</th>`).join('')}</tr></thead><tbody>
@@ -824,7 +829,7 @@ function buildPrint(){
     <tr><td>(c) Credit Card No. (VISA / MASTER) 信用卡号码: <span class="val">${v('H.Card')}</span></td><td>Expiry Date 有效期限: <span class="val">${v('H.Expiry')}</span></td></tr>
     <tr><td>(d) Card Holder Name &amp; Bank 持卡人姓名及银行: <span class="val">${v('H.Holder')}</span></td><td>Card Holder NRIC 持卡人身份证号码: <span class="val">${v('H.HolderNRIC')}</span></td></tr>
     <tr><td>(f) Relationship to Policy Holder 与保单持有人关系: <span class="val">${v('H.Rel')}</span></td><td>(g) Standing Instruction A/C 自动转账账户: <span class="val">${v('H.SI')}</span></td></tr>
-    <tr><td>Bank Name 银行名称: <span class="val">${v('H.Bank')}</span></td><td>Bank Account No. 银行账号: <span class="val">${v('H.Acc')}</span></td></tr></table>
+    <tr class="own"><td colspan="2"><b>本人银行户口 OWN BANK ACCOUNT</b> <span class="qz">（须为保单持有人本人名下 / must be in the policyholder's own name）</span><div class="ownrow"><span>Bank Name 银行名称: <span class="val">${v('H.Bank')}</span></span><span>本人户口号码 Own Account No.: <span class="val">${v('H.Acc')}</span></span></div></td></tr></table>
     ${sb('I','Appointment of Nominees　受益人指定')}<table style="table-layout:fixed"><tr><th></th><th>Nominee 1 受益人一</th><th>Nominee 2 受益人二</th></tr>${[['Name','Full Name 全名'],['NRIC','New NRIC No. 身份证号码'],['Rel','Relationship 关系']].map(([k,l])=>`<tr><td>${l}</td><td class="val">${v(`I.1.${k}`)}</td><td class="val">${v(`I.2.${k}`)}</td></tr>`).join('')}</table>
     ${sb('J','My Dependants　我的受抚养人')}<table><tr><th>No. 序号</th>${J_COLS.map(c=>`<th>${c[1]} ${c[2]}</th>`).join('')}</tr>${[1,2,3,4,5].map(r=>`<tr><td>${r}</td>${J_COLS.map(([k])=>`<td class="val">${v(`J.${r}.${k}`)}</td>`).join('')}</tr>`).join('')}</table>`;
   const p7 = `${sb('S','Supplementary Information for New Policy Application　新保单申请补充资料')}<p class="qz">The following questions help us better understand your insurance needs and recommend a suitable plan. 以下问题有助我们更准确地了解您的保险需求，以便推荐合适的保险计划。</p>${qtab(['S1','S2','S3','S4','S5','S6'])}`;
