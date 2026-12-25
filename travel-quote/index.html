@@ -224,7 +224,7 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 
   <div id="out"></div>
 
-  <p class="foot">价钱根据 Tokio Marine Explorer 中文小册子（TME-CN012026）和 RHB Travel Protector Plus PDS（有效日期 01/12/2025）计算：保费 RM150 或以上的保单收 RM10 印花税（RM150 以下免）；8% 服务税只适用于国内旅游。Tokio Marine 每次最长 180 天。实际保费以保险公司出单为准。<br>Prices per Tokio Marine brochure (TME-CN012026) and RHB PDS (01/12/2025). RM10 stamp duty per policy with premium RM150 and above; 8% service tax for domestic trips only. Final premium subject to the insurer.</p>
+  <p class="foot">价钱根据 Tokio Marine Explorer 中文小册子（TME-CN012026）和 RHB Travel Protector Plus PDS（有效日期 01/12/2025）计算：印花税 RM10：Tokio Marine 按所有人合计保费，满 RM150 收一次；RHB 每份保单保费满 RM150 才收（RM150 以下免）；8% 服务税只适用于国内旅游。Tokio Marine 每次最长 180 天。实际保费以保险公司出单为准。<br>Prices per Tokio Marine brochure (TME-CN012026) and RHB PDS (01/12/2025). RM10 stamp duty per policy with premium RM150 and above; 8% service tax for domestic trips only. Final premium subject to the insurer.</p>
 </div>
 
 <div class="cal" id="cal" role="dialog" aria-modal="true" aria-labelledby="calT">
@@ -429,7 +429,7 @@ function quotes(){
   out.forEach(o=>{if(o.err)return;
     o.n=o.pols.length;o.prem=o.pols.reduce((s,p)=>s+p.prem,0);o.disc=Math.round(o.pols.reduce((s,p)=>s+p.disc,0)*100)/100;
     o.sst=Math.round(o.pols.reduce((s,p)=>s+(dom?Math.round((p.prem-p.disc)*8)/100:0),0)*100)/100;
-    o.nStamp=o.pols.filter(p=>p.prem-p.disc>=STAMP_MIN).length;o.stamp=10*o.nStamp;
+    o.nStamp=o.co==='tm'?((o.prem-o.disc)>=STAMP_MIN?1:0):o.pols.filter(p=>p.prem-p.disc>=STAMP_MIN).length;o.stamp=10*o.nStamp;
     o.total=Math.round((o.prem-o.disc+o.sst+o.stamp)*100)/100});
   return{days,annual,dom,list:out,r,pax:ages.length};
 }
@@ -464,7 +464,7 @@ function calc(){
         <span class="lbl">保费<small>Premium${o.n>1?` × ${o.n}`:''}</small></span><span class="n">${RM(o.prem)}</span>
         ${o.disc?`<span class="lbl">团体折扣 5%<small>Group</small></span><span class="n">− ${RM(o.disc)}</span>`:''}
         <span class="lbl">服务税 8%<small>Service tax${q.dom?'':' · 国外免'}</small></span><span class="n">${RM(o.sst)}</span>
-        <span class="lbl">印花税<small>Stamp duty${o.nStamp>1?` RM10 × ${o.nStamp}`:''}${o.nStamp<o.n?(o.nStamp?' · 部分免':' · 保费 RM150 以下免'):''}</small></span><span class="n">${RM(o.stamp)}</span>
+        <span class="lbl">印花税<small>Stamp duty${o.nStamp>1?` RM10 × ${o.nStamp}`:''}${o.co==='tm'?(o.nStamp?(o.n>1?` · 合计保费满 RM150，收一次`:''):' · 合计保费 RM150 以下免'):(o.nStamp<o.n?(o.nStamp?' · 部分免':' · 保费 RM150 以下免'):'')}</small></span><span class="n">${RM(o.stamp)}</span>
         <span class="lbl tot">合计<small>Total · Jumlah</small></span><span class="n tot">${RM(o.total)}</span>
       </div>
       ${o.note?`<div class="fnote">${esc(o.note)}</div>`:''}
