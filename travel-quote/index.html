@@ -122,6 +122,11 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .inst div{flex:1;font-size:14px;font-weight:600;line-height:1.3}.inst div small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .inst button{background:linear-gradient(135deg,#00c2b2,#0098c7);color:#fff;font-weight:700;min-height:40px;flex:none}
 .inst .x{background:transparent;color:var(--mute);min-width:36px;padding:0;font-size:18px}
+.stepper{display:flex;align-items:center;gap:10px;margin-top:6px}
+.stepper button{width:46px;height:46px;min-height:0;padding:0;border-radius:12px;background:var(--field);border:2px solid var(--line);font-size:22px;font-weight:700;color:var(--sea)}
+.stepper b{font:700 24px "Outfit",sans-serif;min-width:34px;text-align:center}.stepper .stp{color:var(--mute);font-size:14px}
+#agesMore{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+#agesMore label{font-size:13px}
 .foot{font-size:12px;color:var(--mute);margin-top:18px;line-height:1.6}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;background:#0f2530;color:#fff;border-radius:12px;padding:10px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 .toast.on{opacity:1}
@@ -205,16 +210,18 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
       <button type="button" data-t="fam"><b>家庭</b><small>Family · Keluarga</small></button>
     </div>
     <div class="grid" style="margin-top:14px">
+      <div id="cntw" class="full"><label><span class="zh">几位旅客？（每人一份个人保单）</span><span class="ot">Number of travellers · Bilangan pengembara</span></label><div class="stepper"><button type="button" id="cMinus" aria-label="减少">−</button><b id="cnt">1</b><button type="button" id="cPlus" aria-label="增加">＋</button><span class="stp">位 · pax</span></div></div>
       <div id="age1w"><label><span class="zh" id="age1L">投保人年龄</span><span class="ot" id="age1O">Age · Umur</span></label><input id="age1" inputmode="numeric" maxlength="2" value="35"></div>
+      <div id="agesMore" class="full" style="display:none"></div>
       <div id="age2w" style="display:none"><label><span class="zh">配偶年龄</span><span class="ot">Spouse age · Umur pasangan</span></label><input id="age2" inputmode="numeric" maxlength="2" value="35"></div>
     </div>
     <p class="hint" id="famHint" style="display:none">家庭配套：父母 + 孩子（孩子 30 天至 23 岁，未婚、在读）。请填年纪最大的父亲或母亲的年龄。<br>Family: parents + children. Enter the older parent's age. · Keluarga: ibu bapa + anak. Isi umur ibu/bapa yang lebih tua.</p>
-    <label class="switch"><input type="checkbox" id="group"><span><span class="zh">团体旅客（Tokio Marine 团体保单 5% 折扣）</span><span class="ot">Group 5% discount, Tokio Marine · Diskaun kumpulan 5%, Tokio Marine</span></span></label>
+    <label class="switch" id="groupw" style="display:none"><input type="checkbox" id="group"><span><span class="zh">团体旅客 5% 折扣（只限 Tokio Marine 个人保单，2 位或以上一起投保）</span><span class="ot">Group 5% discount: Tokio Marine individual policies only, 2+ travellers · Diskaun kumpulan 5%: Tokio Marine individu sahaja, 2 orang ke atas</span></span></label>
   </section>
 
   <div id="out"></div>
 
-  <p class="foot">价钱根据 Tokio Marine Explorer 中文小册子（TME-CN012026）和 RHB Travel Protector Plus PDS（有效日期 01/12/2025）计算：每份保单 RM10 印花税；8% 服务税只适用于国内旅游。Tokio Marine 每次最长 180 天。实际保费以保险公司出单为准。<br>Prices per Tokio Marine brochure (TME-CN012026) and RHB PDS (01/12/2025). RM10 stamp duty per policy; 8% service tax for domestic trips only. Final premium subject to the insurer.</p>
+  <p class="foot">价钱根据 Tokio Marine Explorer 中文小册子（TME-CN012026）和 RHB Travel Protector Plus PDS（有效日期 01/12/2025）计算：保费 RM150 或以上的保单收 RM10 印花税（RM150 以下免）；8% 服务税只适用于国内旅游。Tokio Marine 每次最长 180 天。实际保费以保险公司出单为准。<br>Prices per Tokio Marine brochure (TME-CN012026) and RHB PDS (01/12/2025). RM10 stamp duty per policy with premium RM150 and above; 8% service tax for domestic trips only. Final premium subject to the insurer.</p>
 </div>
 
 <div class="cal" id="cal" role="dialog" aria-modal="true" aria-labelledby="calT">
@@ -342,6 +349,25 @@ const EXTRA={'tm-s':'医疗只保意外受伤','tm-b':'延误每 6 小时 RM150'
 
 /* ---------- calculation ---------- */
 const age=id=>{const n=parseInt(v(id),10);return isNaN(n)?null:n};
+let pax=1;
+function agesList(){
+  if(state.type==='cpl')return[age('age1'),age('age2')];
+  if(state.type==='fam')return[age('age1')];
+  return[age('age1'),...$$('#agesMore input').map(i=>{const n=parseInt(i.value,10);return isNaN(n)?null:n})];
+}
+function renderPax(){
+  const ind=state.type==='ind';
+  $('#cntw').style.display=ind?'':'none';$('#cnt').textContent=pax;
+  const box=$('#agesMore'),have=$$('input',box).map(i=>i.value);
+  box.style.display=ind&&pax>1?'':'none';
+  box.innerHTML=ind?Array.from({length:pax-1},(_,i)=>`<div><label><span class="zh">第 ${i+2} 位年龄</span><span class="ot">Traveller ${i+2} age</span></label><input inputmode="numeric" maxlength="2" value="${have[i]??'35'}"></div>`).join(''):'';
+  $$('input',box).forEach(i=>i.addEventListener('input',()=>{i.value=i.value.replace(/\D/g,'').slice(0,2);calc()}));
+  $('#age1L').textContent=state.type==='cpl'?'你的年龄':state.type==='fam'?'年纪最大的父 / 母年龄':pax>1?'第 1 位年龄':'投保人年龄';
+  const gw=$('#groupw');gw.style.display=ind&&pax>1?'':'none';if(!(ind&&pax>1))$('#group').checked=false;
+}
+$('#cMinus').onclick=()=>{if(pax>1){pax--;renderPax();calc()}};
+$('#cPlus').onclick=()=>{if(pax<30){pax++;renderPax();calc()}};
+const STAMP_MIN=150;
 function tmPolicy(region,ptype,plan,a,days,annual){
   // returns {prem,detail} or {err}
   let t=ptype;
@@ -357,44 +383,46 @@ function quotes(){
   if(!r)return{need:'请先选择目的地 · Choose a destination first'};
   if(!dep||(!ret&&!annual))return{need:'请选择开始和回来日期 · Choose your travel dates'};
   const days=annual?365:Math.round((new Date(ret)-new Date(dep))/864e5)+1;
-  const a1=age('age1'),a2=age('age2'),pt=state.type;
-  if(a1==null||(pt==='cpl'&&a2==null))return{need:'请填年龄 · Enter age'};
-  const dom=r.tm==='dom',group=$('#group').checked,out=[];
-  // Tokio Marine
+  const ages=agesList(),pt=state.type;
+  if(ages.some(x=>x==null))return{need:'请填所有年龄 · Enter every age'};
+  const dom=r.tm==='dom',group=$('#group').checked&&pt==='ind'&&ages.length>1,out=[];
+  // Tokio Marine: individual & couple = one policy per person; family = one policy
   const tmPlans=dom?['s']:['b','e','d'];
   tmPlans.forEach(pl=>{
     const o={co:'tm',plan:pl,region:TMRL[r.tm]};
-    const pol=pt==='cpl'?[tmPolicy(r.tm,'ind',pl,a1,days,annual),tmPolicy(r.tm,'ind',pl,a2,days,annual)]:[tmPolicy(r.tm,pt,pl,a1,days,annual)];
+    const pol=pt==='fam'?[tmPolicy(r.tm,'fam',pl,ages[0],days,annual)]:ages.map(a=>tmPolicy(r.tm,'ind',pl,a,days,annual));
     const bad=pol.find(p=>p.err);if(bad){o.err=bad.err;out.push(o);return}
-    o.prem=pol.reduce((s,p)=>s+p.prem,0);o.n=pol.length;
-    o.disc=group?Math.round(o.prem*5)/100:0;
+    o.pols=pol.map(p=>({prem:p.prem,disc:group?Math.round(p.prem*5)/100:0}));
     o.wk=pol[0].wk;o.sen=pol.some(p=>p.t==='sen');
-    o.note=[pt==='cpl'?'Tokio Marine 没有夫妻配套，按 2 份个人保单计算':'',o.sen?'71–85 岁按「长者」价格':'',o.wk?`超过 31 天，加 ${o.wk} 周`:'',annual?'年度保单，一年内多次出国':'',pt==='fam'?'家庭保额是个人保额的三倍':''].filter(Boolean).join(' · ');
+    o.note=[pt==='cpl'?'Tokio Marine 没有夫妻配套，按 2 份个人保单计算':'',group?`团体折扣：${ages.length} 位个人保单各减 5%`:'',o.sen?'71–85 岁按「长者」价格':'',o.wk?`超过 31 天，加 ${o.wk} 周`:'',annual?'年度保单，一年内多次出国':'',pt==='fam'?'家庭保额是个人保额的三倍':''].filter(Boolean).join(' · ');
     out.push(o);
   });
-  // RHB
+  // RHB: individual = one policy per person; couple & family = one policy
   ['adv','sup'].forEach(pl=>{
     const o={co:'rhb',plan:pl,region:RHBRL[r.rhb]};
-    const ages=pt==='cpl'?[a1,a2]:[a1];
     if(annual)o.err='RHB 没有年度保单';
     else if(r.rhb==='x')o.err='目的地包含 RHB 不受保的国家（例如以色列、伊朗）';
     else if(ages.some(x=>x>80))o.err='RHB 只保 80 岁以下';
     else if(pl==='sup'&&ages.some(x=>x>60))o.err='Supreme 不接受 61–80 岁';
     if(o.err){out.push(o);return}
     const rr=byDays(RHB[pl][r.rhb][pt],RB,days);
-    o.prem=rr.p;o.n=1;o.disc=0;o.wk=rr.wk;
+    o.pols=(pt==='ind'?ages:[0]).map(()=>({prem:rr.p,disc:0}));o.wk=rr.wk;
     o.note=[rr.wk?`超过 31 天，加 ${rr.wk} 周`:'',dom?'国内旅游不含新冠保障':''].filter(Boolean).join(' · ');
     out.push(o);
   });
-  out.forEach(o=>{if(o.err)return;const net=o.prem-o.disc;o.sst=dom?Math.round(net*8)/100:0;o.stamp=10*o.n;o.total=Math.round((net+o.sst+o.stamp)*100)/100});
-  return{days,annual,dom,list:out,r};
+  out.forEach(o=>{if(o.err)return;
+    o.n=o.pols.length;o.prem=o.pols.reduce((s,p)=>s+p.prem,0);o.disc=Math.round(o.pols.reduce((s,p)=>s+p.disc,0)*100)/100;
+    o.sst=Math.round(o.pols.reduce((s,p)=>s+(dom?Math.round((p.prem-p.disc)*8)/100:0),0)*100)/100;
+    o.nStamp=o.pols.filter(p=>p.prem-p.disc>=STAMP_MIN).length;o.stamp=10*o.nStamp;
+    o.total=Math.round((o.prem-o.disc+o.sst+o.stamp)*100)/100});
+  return{days,annual,dom,list:out,r,pax:ages.length};
 }
 let last=null;
 function calc(){
   const q=quotes(),el=$('#out');last=q;
   if(q.need){el.innerHTML=`<div class="empty">${q.need}</div>`;return}
   const ok=q.list.filter(o=>!o.err).sort((a,b)=>a.total-b.total),bad=q.list.filter(o=>o.err);
-  const ptName={ind:'个人',cpl:'夫妻',fam:'家庭'}[state.type];
+  const ptName={ind:pax>1?`个人 × ${pax} 位`:'个人',cpl:'夫妻',fam:'家庭'}[state.type];
   let h=`<div class="sum"><span>${q.annual?'年度保单 · Annual':`${fmtL(v('dep'))} → ${fmtL(v('ret'))}`}</span><b>${q.annual?'365':q.days} 天</b><span>· ${ptName} · ${destText()}</span></div>`;
   ok.forEach((o,i)=>{h+=fareCard(o,i===0&&ok.length>1)});
   bad.forEach(o=>{h+=`<div class="fare ${o.co} na"><div class="fh"><span class="co">${o.co==='tm'?'TOKIO MARINE':'RHB'}</span><span class="pn">${PLAN[o.plan][0]}<small>${PLAN[o.plan][1]}</small></span></div><div class="why">✕ ${o.err}</div></div>`});
@@ -420,7 +448,7 @@ function calc(){
         <span class="lbl">保费<small>Premium${o.n>1?` × ${o.n}`:''}</small></span><span class="n">${RM(o.prem)}</span>
         ${o.disc?`<span class="lbl">团体折扣 5%<small>Group</small></span><span class="n">− ${RM(o.disc)}</span>`:''}
         <span class="lbl">服务税 8%<small>Service tax${q.dom?'':' · 国外免'}</small></span><span class="n">${RM(o.sst)}</span>
-        <span class="lbl">印花税<small>Stamp duty${o.n>1?` RM10 × ${o.n}`:''}</small></span><span class="n">${RM(o.stamp)}</span>
+        <span class="lbl">印花税<small>Stamp duty${o.nStamp>1?` RM10 × ${o.nStamp}`:''}${o.nStamp<o.n?(o.nStamp?' · 部分免':' · 保费 RM150 以下免'):''}</small></span><span class="n">${RM(o.stamp)}</span>
         <span class="lbl tot">合计<small>Total · Jumlah</small></span><span class="n tot">${RM(o.total)}</span>
       </div>
       ${o.note?`<div class="fnote">${esc(o.note)}</div>`:''}
@@ -431,13 +459,13 @@ function calc(){
 }
 function destText(){return state.dom?'马来西亚境内':state.picked.map(k=>CN[k][2]).join(', ')}
 function quoteText(list){
-  const q=last,pt={ind:'个人 Individual',cpl:'夫妻 Couple',fam:'家庭 Family'}[state.type];
+  const q=last,pt={ind:pax>1?`个人 Individual × ${pax} 位`:'个人 Individual',cpl:'夫妻 Couple',fam:'家庭 Family'}[state.type];
   const L=['*旅游保险报价 Travel Insurance Quote*','',`目的地：${destText()}`,q.annual?'年度保单（365 天）':`日期：${fmtL(v('dep'))} – ${fmtL(v('ret'))}（${q.days} 天）`,`配套：${pt}`,''];
   list.forEach(o=>{
     L.push(`*${o.co==='tm'?'Tokio Marine Explorer':'RHB Travel Protector Plus'} ${PLAN[o.plan][0]}*（${o.region}）`);
     L.push(`保费：${RM(o.prem)}${o.n>1?`（${o.n} 份）`:''}`);
     if(o.disc)L.push(`团体折扣 5%：− ${RM(o.disc)}`);
-    L.push(`服务税 8%：${RM(o.sst)}`,`印花税：${RM(o.stamp)}`,`*合计：${RM(o.total)}*`,'');
+    L.push(`服务税 8%：${RM(o.sst)}`,`印花税：${RM(o.stamp)}${o.stamp?'':'（保费 RM150 以下免）'}`,`*合计：${RM(o.total)}*`,'');
   });
   L.push('实际保费以保险公司出单为准。','CG WEALTH CONSULTANCY','📞 010-5380033 / 012-6844988');
   return L.join('\n');
@@ -450,12 +478,13 @@ async function copy(t){try{await navigator.clipboard.writeText(t);toast('已复�
 $('#ptype').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;state.type=b.dataset.t;
   $$('#ptype button').forEach(x=>x.classList.toggle('on',x===b));
   $('#age2w').style.display=state.type==='cpl'?'':'none';$('#famHint').style.display=state.type==='fam'?'':'none';
-  $('#age1L').textContent=state.type==='cpl'?'你的年龄':state.type==='fam'?'年纪最大的父 / 母年龄':'投保人年龄';
+  renderPax();
   $('#age1O').textContent=state.type==='cpl'?'Your age · Umur anda':state.type==='fam'?'Older parent age · Umur ibu/bapa tertua':'Age · Umur';
   calc()});
 ['age1','age2'].forEach(id=>$('#'+id).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,2);calc()}));
 $('#annual').addEventListener('change',()=>{$('#retBtn').disabled=$('#annual').checked;$('#retBtn').style.opacity=$('#annual').checked?.45:1;calc()});
 $('#group').addEventListener('change',calc);
+renderPax();
 $('#dep').addEventListener('input',calc);
 
 /* ---------- trip calendar ---------- */
