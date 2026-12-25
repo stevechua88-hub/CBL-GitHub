@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<meta name="theme-color" content="#0098c7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Travel Insurance">
+<meta name="application-name" content="Travel Insurance">
+<title>Travel Insurance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly agent's price counter — clear, bright, every ringgit accounted for
+   IDEA: an airline fare board — pick where and when, the fares light up sorted cheapest first
+   PICTURE: the live result list: each plan a fare card with its total large and the tax lines beneath
+   COLOUR and TYPE: tropical teal→sky gradient header, Tokio Marine in teal-blue, RHB in deep blue, coral for totals; Noto Sans SC + Outfit
+   LAYOUT: one column: destination, dates, plan type, then fare cards and a benefit table */
+:root{color-scheme:light dark;
+--bg:light-dark(#eaf8fb,#0a1619);--paper:light-dark(#ffffff,#122428);--ink:light-dark(#0f2530,#e8f4f6);
+--mute:light-dark(#4f6b75,#9db7bd);--line:light-dark(#cfe6ec,#24434a);--sea:#0098c7;--sea2:#00b3a4;--coral:#ff5a36;--pink:#ff3d7f;--violet:#7c4dff;--sun:#ffc93c;--ok:#13a856;
+--field:light-dark(#f5fcfd,#0e1e22);--nom:light-dark(#fff3f7,#2a1520);
+--tm:#00a3ad;--tmbg:light-dark(#e3f7f8,#0f2c2e);--rhb:#1d4fd8;--rhbbg:light-dark(#e8eeff,#151d3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans SC","Outfit",system-ui,sans-serif;overflow-x:clip}
+.top{background:linear-gradient(135deg,#00c2b2 0%,#0098c7 55%,#1e6bff 100%);color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(5vw,16px) 30px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-80px;top:-120px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#ffe36e 0 38%,rgba(255,227,110,.25) 39% 60%,transparent 61%);opacity:.9}
+.top .in,.wrap{max-width:720px;margin:0 auto;position:relative;z-index:1}
+.brand{font:500 13px/1.3 "Outfit",sans-serif;opacity:.95}
+h1{font:700 clamp(28px,7.5vw,40px)/1.1 "Noto Sans SC",sans-serif;margin:10px 0 4px;text-wrap:balance}
+.h1s{font:600 14.5px/1.35 "Outfit",sans-serif;opacity:.95}
+.cos{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cos span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:4px 12px;font-size:13px;font-weight:600}
+.wrap{padding:0 max(4vw,12px) 60px}
+.card{background:var(--paper);border-radius:16px;padding:18px;margin-top:16px;border:1px solid var(--line)}
+.card h2{font-size:19px;line-height:1.2;margin:0 0 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.card h2 i{font:700 15px/30px "Outfit",sans-serif;font-style:normal;min-width:30px;height:30px;border-radius:15px;background:linear-gradient(135deg,#00c2b2,#0098c7);color:#fff;text-align:center;flex:none}
+.card h2 .ot{flex-basis:100%;margin:-10px 0 0 42px;font-size:12.5px}
+.zh{display:block}.ot{display:block;font-size:12px;font-weight:400;color:var(--mute);line-height:1.3;margin-top:1px}
+label{display:block;font-size:14.5px;font-weight:600}
+input,select{width:100%;margin-top:5px;font:16px "Noto Sans SC",sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+input:focus,select:focus{outline:none;border-color:var(--sea);box-shadow:0 0 0 3px rgba(0,152,199,.22)}
+button{font:500 15px "Noto Sans SC",sans-serif;border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.full{grid-column:1/-1}
+.dom{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--field);border:2px solid var(--line);border-radius:12px;padding:10px 14px;min-height:56px;margin-bottom:12px}
+.dom.on{border-color:var(--sea2);background:light-dark(#e2f8f5,#103330)}
+.dom b{font-size:16px}.dom .ot{margin:0}
+.dom .tick{margin-left:auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;color:#fff;font-size:15px}
+.dom.on .tick{background:var(--sea2);border-color:var(--sea2)}
+.or{font-size:12.5px;color:var(--mute);text-align:center;margin:2px 0 8px}
+.picked{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;min-height:10px}
+.picked button{min-height:36px;padding:0 10px 0 12px;border-radius:18px;background:var(--sea);color:#fff;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.picked button::after{content:"✕";font-size:12px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:7px;max-height:236px;overflow:auto;padding:2px}
+.chips button{min-height:36px;padding:0 11px;border-radius:18px;background:var(--field);border:1px solid var(--line);font-size:13.5px;line-height:1.15}
+.chips button small{color:var(--mute);font-size:11px;margin-left:4px}
+.chips button.on{background:light-dark(#d9f2fa,#173c46);border-color:var(--sea)}
+.grp{width:100%;font-size:12px;font-weight:700;color:var(--mute);margin:8px 2px 0}
+.regbox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.reg{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.35}
+.reg b{display:block;font-size:16px}
+.reg.tm{background:var(--tmbg);border:1.5px solid var(--tm)}.reg.tm b{color:var(--tm)}
+.reg.rhb{background:var(--rhbbg);border:1.5px solid var(--rhb)}.reg.rhb b{color:var(--rhb)}
+.reg.x b{color:var(--coral)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.seg button{background:var(--field);border:2px solid var(--line);border-radius:12px;min-height:62px;line-height:1.2;padding:6px}
+.seg button b{display:block;font-size:16px}.seg button small{font-size:11.5px;color:var(--mute)}
+.seg button.on{border-color:var(--sea);background:light-dark(#dff4fb,#163a44)}
+.seg button.on b{color:var(--sea)}
+.switch{display:flex;gap:12px;align-items:flex-start;margin-top:14px;font-size:14px;font-weight:500}
+.switch input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--sea)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:6px}
+.sum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#ff7a45,#ff3d7f);color:#fff;border-radius:14px;padding:12px 16px;margin-top:16px;font-weight:600}
+.sum b{font:700 22px "Outfit",sans-serif}
+.empty{background:var(--paper);border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--mute);margin-top:16px}
+.fare{background:var(--paper);border-radius:16px;margin-top:14px;border:2px solid var(--line);overflow:hidden}
+.fare.tm{border-color:light-dark(#9fdfe3,#1d5559)}.fare.rhb{border-color:light-dark(#b9c8f7,#2a3a70)}
+.fare.best{box-shadow:0 10px 26px -14px rgba(255,90,54,.8);border-color:var(--coral)}
+.fh{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.fare.tm .fh{background:var(--tmbg)}.fare.rhb .fh{background:var(--rhbbg)}
+.co{font:700 12px "Outfit",sans-serif;color:#fff;border-radius:6px;padding:3px 8px;flex:none}
+.fare.tm .co{background:var(--tm)}.fare.rhb .co{background:var(--rhb)}
+.fh .pn{font-weight:700;font-size:17px;line-height:1.2}.fh .pn small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.badge{margin-left:auto;background:var(--coral);color:#fff;font-size:12px;font-weight:700;border-radius:12px;padding:3px 10px;flex:none}
+.fb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:12px 16px 4px;font-size:14.5px}
+.fb .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-family:"Outfit",sans-serif;font-weight:500}
+.fb .lbl small{color:var(--mute);font-size:11.5px;margin-left:4px}
+.fb .tot{border-top:1.5px dashed var(--line);padding-top:8px;margin-top:4px;font-weight:700;font-size:15px}
+.fb .tot.n{font:700 26px "Outfit",sans-serif;color:var(--coral)}
+.fnote{font-size:12px;color:var(--mute);padding:0 16px 10px}
+.facts{display:flex;gap:8px;padding:0 16px 14px;flex-wrap:wrap}
+.facts button{min-height:40px;font-size:14px;border-radius:10px;padding:0 12px;background:var(--field);border:1.5px solid var(--line)}
+.facts .wa{background:#25d366;color:#fff;border-color:#25d366;text-decoration:none;display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:600}
+.ben{display:none;padding:0 16px 14px}.fare.open .ben{display:block}
+.ben table{width:100%;border-collapse:collapse;font-size:13.5px}
+.ben td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ben td:last-child{text-align:right;font-family:"Outfit",sans-serif;font-weight:600;white-space:nowrap;padding-left:10px}
+.na{opacity:.55}.na .why{color:var(--coral);font-size:13px;padding:0 16px 14px;font-weight:500}
+.cmp{overflow-x:auto;margin-top:6px}
+.cmp table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:640px;width:100%}
+.cmp th,.cmp td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.cmp th:first-child,.cmp td:first-child{text-align:left;position:sticky;left:0;background:var(--paper);white-space:normal;min-width:120px;z-index:1}
+.cmp thead th{font-size:12.5px;line-height:1.25;vertical-align:bottom}
+.cmp thead th.tm{color:var(--tm)}.cmp thead th.rhb{color:var(--rhb)}
+.cmp td small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.cmp .x{color:light-dark(#b8c3c8,#4d5f64)}
+.cmp tr.pr td{font-weight:700;color:var(--coral);font-family:"Outfit",sans-serif;font-size:15px}
+.allbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.allbtns a,.allbtns button{flex:1;min-width:150px;min-height:52px;border-radius:12px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;font-weight:700;text-decoration:none}
+.allbtns a{background:#25d366;color:#fff}.allbtns button{background:var(--sea);color:#fff}
+.allbtns .ot{color:inherit;opacity:.9;font-size:11.5px;font-weight:500}
+.webalt{font-size:12.5px;color:var(--mute);margin:10px 0 0;text-align:center}.webalt a{color:var(--sea);font-weight:600}
+.inst{display:none;align-items:center;gap:12px;background:var(--paper);border:2px solid var(--sea);border-radius:14px;padding:10px 12px;margin-top:14px}
+.inst.on{display:flex}.inst img{width:44px;height:44px;border-radius:10px;flex:none}
+.inst div{flex:1;font-size:14px;font-weight:600;line-height:1.3}.inst div small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.inst button{background:linear-gradient(135deg,#00c2b2,#0098c7);color:#fff;font-weight:700;min-height:40px;flex:none}
+.inst .x{background:transparent;color:var(--mute);min-width:36px;padding:0;font-size:18px}
+.foot{font-size:12px;color:var(--mute);margin-top:18px;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;background:#0f2530;color:#fff;border-radius:12px;padding:10px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.toast.on{opacity:1}
+.datebtn{width:100%;margin-top:5px;min-height:46px;text-align:left;font:500 16px "Noto Sans SC",sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px 8px 40px;position:relative;line-height:1.25}
+.datebtn::before{content:"📅";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:17px}
+.datebtn.empty{color:var(--mute);font-weight:400}.datebtn small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.datebtn.bad{border-color:var(--coral)}
+.cal{position:fixed;inset:0;z-index:26;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+.cal.on{display:flex}
+.cal .sheet{background:var(--paper);width:100%;max-width:460px;max-height:96vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.cal{align-items:center}.cal .sheet{border-radius:20px}}
+.chd h2{margin:0;font-size:19px}.chd h2.ret{color:var(--pink)}.chd h2.dep{color:var(--sea)}
+.chd .ot2{font-size:12.5px;color:var(--mute);margin-top:2px}
+.sel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin:14px 0 10px}
+.pill{border:2px solid var(--line);background:var(--field);border-radius:12px;padding:6px 10px;text-align:left;color:var(--ink);min-height:54px}
+.pill small{display:block;font-size:11px;color:var(--mute)}.pill b{font:700 17px "Outfit",sans-serif}
+.pill.dep.on{border-color:var(--sea);box-shadow:0 0 0 3px rgba(0,152,199,.2)}.pill.ret.on{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,61,127,.2)}
+.pill.dep b{color:var(--sea)}.pill.ret b{color:var(--pink)}
+.arr{font-size:20px;color:var(--mute)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+.mnav b{font:700 18px "Noto Sans SC",sans-serif}
+.mnav button{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:var(--field);border:1.5px solid var(--line);color:var(--ink);font-size:24px;line-height:1}
+.mnav button:disabled{opacity:.3}
+.dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow div{text-align:center;font-size:12px;font-weight:600;color:var(--mute);padding:4px 0;line-height:1.15}.dow div small{display:block;font-size:10px;font-weight:400}
+.dow div:nth-child(n+6){color:var(--coral)}
+.days button{position:relative;height:50px;min-height:0;padding:0;border-radius:0;background:transparent;color:var(--ink);font:600 16px "Outfit",sans-serif;margin:2px 0}
+.days button span{position:relative;z-index:1;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:46px;border-radius:12px;line-height:1}
+.days button em{font-style:normal;font-size:9.5px;font-weight:700;margin-top:3px;letter-spacing:.02em}
+.days button:disabled{color:light-dark(#c3ccd0,#3c4b50);cursor:default}
+.days button.before{color:light-dark(#aab5ba,#55666b)}
+.days button.today span{box-shadow:inset 0 0 0 2px var(--sun)}
+.days button.in{background:light-dark(#dff4fb,#163a44)}
+.days button.s{background:linear-gradient(90deg,transparent 50%,light-dark(#dff4fb,#163a44) 50%)}
+.days button.e{background:linear-gradient(90deg,light-dark(#dff4fb,#163a44) 50%,transparent 50%)}
+.days button.s.e,.days button.s.solo{background:transparent}
+.days button.s span{background:var(--sea);color:#fff;box-shadow:0 4px 10px -4px rgba(0,152,199,.9)}
+.days button.e span{background:var(--pink);color:#fff;box-shadow:0 4px 10px -4px rgba(255,61,127,.9)}
+.days button.hov{background:light-dark(#fde6ef,#3a1d2a)}
+.legend{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--mute);margin:10px 0 4px;flex-wrap:wrap}
+.legend .lg{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.lg.s{background:var(--sea)}.lg.r{background:light-dark(#dff4fb,#163a44);border:1px solid var(--line)}.lg.e{background:var(--pink)}
+.cft{display:flex;gap:10px;margin-top:10px}.cft button{flex:1;min-height:52px;line-height:1.2}
+@media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}.card{padding:15px}.seg button b{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div class="brand">CG WEALTH CONSULTANCY · Chua Boon Long 蔡文隆 · 010-5380033</div>
+  <h1>旅游保险报价比较</h1>
+  <div class="h1s">Travel Insurance Quote · Sebut Harga Insurans Perjalanan</div>
+  <div class="cos"><span>Tokio Marine Explorer</span><span>RHB Travel Protector Plus</span></div>
+</div></div>
+
+<div class="wrap">
+  <div class="inst" id="inst"><img src="icon-192.png" alt=""><div id="instT">把 Travel Insurance 安装成 App<small>Install as an app · Pasang sebagai aplikasi</small></div><button type="button" id="instB">安装 Install</button><button type="button" class="x" id="instX" aria-label="关闭">✕</button></div>
+  <section class="card">
+    <h2><i>1</i><span class="zh">去哪里？</span><span class="ot">Destination · Destinasi</span></h2>
+    <button type="button" class="dom" id="dom"><span><b>马来西亚境内旅游</b><span class="ot">Domestic · Dalam Malaysia（含东马 / incl. Sabah &amp; Sarawak）</span></span><span class="tick">✓</span></button>
+    <div class="or">或选择要去的国家（可以选几个）· or pick countries · atau pilih negara</div>
+    <input id="q" placeholder="搜索国家 Search · Cari：Japan / 日本" autocomplete="off">
+    <div class="picked" id="picked"></div>
+    <div class="chips" id="chips"></div>
+    <div class="regbox" id="regbox"></div>
+  </section>
+
+  <section class="card">
+    <h2><i>2</i><span class="zh">旅游日期</span><span class="ot">Travel dates · Tarikh perjalanan</span></h2>
+    <div class="grid">
+      <div><label><span class="zh">开始日期</span><span class="ot">Start date · Tarikh mula</span></label><button type="button" class="datebtn" id="depBtn" data-w="dep"></button><input type="hidden" id="dep"></div>
+      <div><label><span class="zh">回来日期</span><span class="ot">Return date · Tarikh pulang</span></label><button type="button" class="datebtn" id="retBtn" data-w="ret"></button><input type="hidden" id="ret"></div>
+    </div>
+    <label class="switch"><input type="checkbox" id="annual"><span><span class="zh">年度保单（一年内多次出国，只限 Tokio Marine）</span><span class="ot">Annual multi-trip, Tokio Marine only · Tahunan, Tokio Marine sahaja</span></span></label>
+  </section>
+
+  <section class="card">
+    <h2><i>3</i><span class="zh">配套</span><span class="ot">Plan type · Jenis pelan</span></h2>
+    <div class="seg" id="ptype">
+      <button type="button" data-t="ind" class="on"><b>个人</b><small>Individual · Individu</small></button>
+      <button type="button" data-t="cpl"><b>夫妻</b><small>Couple · Pasangan</small></button>
+      <button type="button" data-t="fam"><b>家庭</b><small>Family · Keluarga</small></button>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div id="age1w"><label><span class="zh" id="age1L">投保人年龄</span><span class="ot" id="age1O">Age · Umur</span></label><input id="age1" inputmode="numeric" maxlength="2" value="35"></div>
+      <div id="age2w" style="display:none"><label><span class="zh">配偶年龄</span><span class="ot">Spouse age · Umur pasangan</span></label><input id="age2" inputmode="numeric" maxlength="2" value="35"></div>
+    </div>
+    <p class="hint" id="famHint" style="display:none">家庭配套：父母 + 孩子（孩子 30 天至 23 岁，未婚、在读）。请填年纪最大的父亲或母亲的年龄。<br>Family: parents + children. Enter the older parent's age. · Keluarga: ibu bapa + anak. Isi umur ibu/bapa yang lebih tua.</p>
+    <label class="switch"><input type="checkbox" id="group"><span><span class="zh">团体旅客（Tokio Marine 团体保单 5% 折扣）</span><span class="ot">Group 5% discount, Tokio Marine · Diskaun kumpulan 5%, Tokio Marine</span></span></label>
+  </section>
+
+  <div id="out"></div>
+
+  <p class="foot">价钱根据 Tokio Marine Explorer 中文小册子（TME-CN012026）和 RHB Travel Protector Plus PDS（有效日期 01/12/2025）计算：每份保单 RM10 印花税；8% 服务税只适用于国内旅游。Tokio Marine 每次最长 180 天。实际保费以保险公司出单为准。<br>Prices per Tokio Marine brochure (TME-CN012026) and RHB PDS (01/12/2025). RM10 stamp duty per policy; 8% service tax for domestic trips only. Final premium subject to the insurer.</p>
+</div>
+
+<div class="cal" id="cal" role="dialog" aria-modal="true" aria-labelledby="calT">
+  <div class="sheet">
+    <div class="chd"><h2 id="calT"></h2><div class="ot2" id="calS"></div></div>
+    <div class="sel">
+      <button type="button" class="pill dep" id="pillDep"><small>开始 · Start · Mula</small><b id="pillDepV">—</b></button>
+      <span class="arr">→</span>
+      <button type="button" class="pill ret" id="pillRet"><small>回来 · Return · Pulang</small><b id="pillRetV">—</b></button>
+    </div>
+    <div class="mnav"><button type="button" id="calPrev" aria-label="上个月 Previous month">‹</button><b id="calM"></b><button type="button" id="calNext" aria-label="下个月 Next month">›</button></div>
+    <div class="dow"></div>
+    <div class="days" id="calD"></div>
+    <div class="legend"><span><i class="lg s"></i>开始 Start</span><span><i class="lg r"></i>旅程 Trip</span><span><i class="lg e"></i>回来 Return</span></div>
+    <div class="cft"><button type="button" class="back" id="calClear"><span class="zh">清除</span><span class="ot">Clear · Padam</span></button><button type="button" class="go" id="calDone"><span class="zh">完成</span><span class="ot">Done · Selesai</span></button></div>
+  </div>
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const v=id=>($('#'+id).value||'').trim();
+const fmtL=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`};
+const RM=n=>'RM '+n.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const R0=n=>n.toLocaleString('en-MY');
+const MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const waApp=t=>MOBILE?`https://wa.me/?text=${encodeURIComponent(t)}`:`https://web.whatsapp.com/send?text=${encodeURIComponent(t)}`;
+const waWeb=t=>`https://web.whatsapp.com/send?text=${encodeURIComponent(t)}`;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- countries & regions ---------- */
+const C=[
+ ['亚洲 Asia',[['SG','新加坡','Singapore'],['TH','泰国','Thailand'],['ID','印尼','Indonesia'],['VN','越南','Vietnam'],['PH','菲律宾','Philippines'],['KH','柬埔寨','Cambodia'],['LA','老挝','Laos'],['MM','缅甸','Myanmar'],['BN','文莱','Brunei'],['TL','东帝汶','Timor-Leste'],['CN','中国','China'],['XZ','西藏','Tibet'],['HK','香港','Hong Kong'],['MO','澳门','Macau'],['TW','台湾','Taiwan'],['JP','日本','Japan'],['KR','韩国','South Korea'],['IN','印度','India'],['LK','斯里兰卡','Sri Lanka'],['MV','马尔代夫','Maldives'],['NP','尼泊尔','Nepal'],['BD','孟加拉','Bangladesh'],['PK','巴基斯坦','Pakistan'],['MN','蒙古','Mongolia'],['KZ','哈萨克斯坦','Kazakhstan'],['UZ','乌兹别克斯坦','Uzbekistan']]],
+ ['大洋洲 Oceania',[['AU','澳洲','Australia'],['NZ','新西兰','New Zealand'],['FJ','斐济','Fiji']]],
+ ['中东 Middle East',[['SA','沙特阿拉伯（朝圣）','Saudi Arabia'],['AE','阿联酋 / 迪拜','UAE / Dubai'],['QA','卡塔尔','Qatar'],['TR','土耳其','Turkey'],['JO','约旦','Jordan'],['EG','埃及','Egypt'],['IL','以色列','Israel'],['IR','伊朗','Iran']]],
+ ['欧洲 Europe',[['GB','英国','United Kingdom'],['FR','法国','France'],['DE','德国','Germany'],['IT','意大利','Italy'],['ES','西班牙','Spain'],['CH','瑞士','Switzerland'],['NL','荷兰','Netherlands'],['AT','奥地利','Austria'],['CZ','捷克','Czech Republic'],['GR','希腊','Greece'],['PT','葡萄牙','Portugal'],['NO','挪威','Norway'],['FI','芬兰','Finland'],['SE','瑞典','Sweden'],['IS','冰岛','Iceland'],['RU','俄罗斯','Russia']]],
+ ['美洲 Americas',[['US','美国','USA'],['CA','加拿大','Canada'],['MX','墨西哥','Mexico'],['BR','巴西','Brazil'],['PE','秘鲁','Peru']]],
+ ['非洲 Africa',[['ZA','南非','South Africa'],['MA','摩洛哥','Morocco'],['KE','肯尼亚','Kenya']]],
+ ['其他 Other',[['OT','其他国家（不在列表）','Other country']]]
+];
+const CN={};C.forEach(g=>g[1].forEach(c=>CN[c[0]]=c));
+const TM1=new Set('AU BD BN KH CN HK IN ID JP KR LA MO MV MM NZ PK PH SG LK TW TH VN'.split(' '));
+const TM3=new Set('US CA NP XZ'.split(' '));
+const RHB1=new Set('BN CN XZ HK KH LA MO SG MM ID KR JP TW TH VN TL PH NP'.split(' '));
+const RHB3=new Set('US CA'.split(' '));
+const RHBX=new Set('IL IR'.split(' '));
+const state={dom:false,picked:[],type:'ind'};
+function regions(){
+  if(state.dom)return{tm:'dom',rhb:'1a'};
+  if(!state.picked.length)return null;
+  let tm=1,rhb=1;
+  for(const k of state.picked){
+    tm=Math.max(tm,TM1.has(k)?1:TM3.has(k)?3:2);
+    if(RHBX.has(k))rhb=9;else rhb=Math.max(rhb,RHB1.has(k)?1:RHB3.has(k)?3:2);
+  }
+  return{tm:String(tm),rhb:rhb===9?'x':rhb===1?'1b':String(rhb)};
+}
+const TMRL={dom:'国内旅游',1:'区域 1',2:'区域 2',3:'区域 3'};
+const TMRD={dom:'马来西亚境内',1:'亚洲 + 澳洲、新西兰',2:'全世界（除美国、加拿大、尼泊尔、西藏）',3:'全世界（含美国、加拿大）'};
+const RHBRL={'1a':'区域 1(a)','1b':'区域 1(b)',2:'区域 2',3:'区域 3',x:'不受保'};
+const RHBRD={'1a':'马来西亚境内','1b':'东南亚、中港澳台、日韩、尼泊尔',2:'全世界（除美国、加拿大）',3:'全世界（含美国、加拿大）',x:'包含 RHB 不受保的国家'};
+
+function renderChips(){
+  const q=v('q').toLowerCase();let h='';
+  C.forEach(([g,list])=>{
+    const items=list.filter(c=>!q||c[1].includes(q)||c[2].toLowerCase().includes(q));
+    if(!items.length)return;h+=`<div class="grp">${g}</div>`;
+    h+=items.map(c=>`<button type="button" data-c="${c[0]}" class="${state.picked.includes(c[0])?'on':''}">${c[1]}<small>${c[2]}</small></button>`).join('');
+  });
+  $('#chips').innerHTML=h||'<div class="hint">找不到，请选「其他国家」· Not found, choose "Other"</div>';
+  $('#picked').innerHTML=state.picked.map(k=>`<button type="button" data-c="${k}">${CN[k][1]} ${CN[k][2]}</button>`).join('');
+  $('#dom').classList.toggle('on',state.dom);
+  const r=regions(),rb=$('#regbox');
+  if(!r){rb.innerHTML='';return}
+  rb.innerHTML=`<div class="reg tm"><span>Tokio Marine</span><b>${TMRL[r.tm]}</b>${TMRD[r.tm]}</div><div class="reg rhb${r.rhb==='x'?' x':''}"><span>RHB</span><b>${RHBRL[r.rhb]}</b>${RHBRD[r.rhb]}</div>`;
+}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;
+  state.dom=false;state.picked=state.picked.includes(k)?state.picked.filter(x=>x!==k):[...state.picked,k];renderChips();calc()});
+$('#picked').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;state.picked=state.picked.filter(x=>x!==b.dataset.c);renderChips();calc()});
+$('#dom').onclick=()=>{state.dom=!state.dom;if(state.dom)state.picked=[];renderChips();calc()};
+$('#q').addEventListener('input',renderChips);
+
+/* ---------- rates ---------- */
+// Tokio Marine: [1-5, 6-10, 11-18, 19-31, extra week, annual]
+const TMB=[5,10,18,31];
+const TM={
+ 1:{ind:{b:[47,68,110,144,34,365],e:[58,84,135,179,44,455],d:[86,130,187,238,58,627]},
+    sen:{b:[128,192,300,395,95,1031],e:[161,237,368,483,115,1264],d:[185,277,412,531,127,1408]},
+    fam:{b:[120,173,278,365,85,924],e:[149,216,343,455,111,1114],d:[219,331,476,605,148,1550]}},
+ 2:{ind:{b:[71,102,164,216,50,506],e:[83,123,198,265,66,650],d:[121,176,260,334,83,851]},
+    sen:{b:[192,287,449,592,143,1432],e:[237,353,548,721,173,1747],d:[271,401,601,779,187,1920]},
+    fam:{b:[178,258,415,546,128,1281],e:[213,314,505,673,166,1525],d:[308,449,660,847,209,2033]}},
+ 3:{ind:{b:[175,253,408,538,126,1137],e:[215,310,496,705,164,1438],d:[324,466,671,899,212,2006]},
+    sen:{b:[478,716,1121,1478,357,3218],e:[583,871,1360,1792,432,3907],d:[688,1021,1525,1972,477,4447]},
+    fam:{b:[441,641,1033,1362,319,2875],e:[502,754,1231,1651,415,3358],d:[779,1149,1674,2140,536,4796]}},
+ dom:{ind:{s:[23,30,45,60,15,230]},sen:{s:[62,83,124,165,41,620]},fam:{s:[57,76,114,152,38,570]}}
+};
+// RHB: [1-5, 6-10, 11-15, 16-20, 21-31, additional week]
+const RB=[5,10,15,20,31];
+const RHB={
+ adv:{'1a':{ind:[35,51,68,85,106,32],cpl:[64,93,125,157,196,56],fam:[88,130,174,220,274,77]},
+      '1b':{ind:[37,56,76,101,125,32],cpl:[68,105,141,185,231,56],fam:[94,145,195,258,323,77]},
+      '2':{ind:[66,102,137,178,220,55],cpl:[122,184,250,327,406,99],fam:[171,256,347,455,567,138]},
+      '3':{ind:[79,119,161,209,259,66],cpl:[144,217,294,384,477,119],fam:[198,300,408,534,665,162]}},
+ sup:{'1a':{ind:[48,70,93,116,143,43],cpl:[90,126,171,213,263,77],fam:[122,175,238,297,368,107]},
+      '1b':{ind:[52,78,105,136,169,43],cpl:[95,142,192,251,310,77],fam:[130,196,267,349,434,107]},
+      '2':{ind:[94,140,187,243,299,76],cpl:[170,253,342,446,551,138],fam:[233,352,474,617,766,191]},
+      '3':{ind:[111,165,221,286,351,91],cpl:[200,298,401,523,645,164],fam:[274,413,556,725,897,225]}}
+};
+function byDays(row,bands,days){
+  if(days<=bands[bands.length-1]){const i=bands.findIndex(b=>days<=b);return{p:row[i],wk:0,base:row[i]}}
+  const wk=Math.ceil((days-bands[bands.length-1])/7),base=row[bands.length-1],x=row[bands.length];
+  return{p:base+wk*x,wk,base,x};
+}
+const PLAN={b:['基本型','Basic'],e:['精选型','Essential'],d:['尊贵型','Deluxe'],s:['国内旅游','Domestic'],adv:['Advance','Plan Advance'],sup:['Supreme','Plan Supreme']};
+const BEN={
+ tm:{s:[200000,50000,500000,0,0,1000,0],b:[350000,750000,1000000,35000,5000,3000,1000000],e:[550000,1000000,-1,70000,10000,5000,1500000],d:[550000,1000000,-1,70000,10000,5000,1500000]},
+ rhb:{adv:[200000,150000,2000000,20000,7500,3600,1000000],sup:[300000,500000,3000000,30000,10000,5000,1000000]}
+};
+const BENL=[['意外死亡 / 残废','Accidental death · Kematian'],['医疗费用','Medical · Perubatan'],['紧急医疗撤离及遣返','Evacuation · Pemindahan'],['旅程取消 / 缩短','Trip cancellation · Pembatalan'],['个人行李','Luggage · Bagasi'],['航班延误','Travel delay · Kelewatan'],['个人责任','Liability · Liabiliti']];
+const EXTRA={'tm-s':'医疗只保意外受伤','tm-b':'延误每 6 小时 RM150','tm-e':'延误每 6 小时 RM200 · 免费贵宾室（航班延误）· 租车、家庭看护','tm-d':'含 CFAR 因任何原因取消旅程（最高 RM5,000）· 高危活动受保 · 免费贵宾室','rhb-adv':'延误每 6 小时 RM200 · 旅行社倒闭 RM5,000','rhb-sup':'延误每 6 小时 RM250 · 旅行社倒闭 RM5,000'};
+
+/* ---------- calculation ---------- */
+const age=id=>{const n=parseInt(v(id),10);return isNaN(n)?null:n};
+function tmPolicy(region,ptype,plan,a,days,annual){
+  // returns {prem,detail} or {err}
+  let t=ptype;
+  if(ptype==='ind'){if(a>85)return{err:'Tokio Marine 只保 85 岁以下'};t=a>70?'sen':'ind'}
+  if(ptype==='fam'&&a>70)return{err:'家庭配套父母要 70 岁或以下'};
+  const row=TM[region][t][plan];
+  if(annual)return{prem:row[5],t,note:'年度保单'};
+  if(days>180)return{err:'Tokio Marine 每次最长 180 天'};
+  const r=byDays(row,TMB,days);return{prem:r.p,t,wk:r.wk,base:r.base,x:r.x};
+}
+function quotes(){
+  const r=regions(),dep=v('dep'),ret=v('ret'),annual=$('#annual').checked;
+  if(!r)return{need:'请先选择目的地 · Choose a destination first'};
+  if(!dep||(!ret&&!annual))return{need:'请选择开始和回来日期 · Choose your travel dates'};
+  const days=annual?365:Math.round((new Date(ret)-new Date(dep))/864e5)+1;
+  const a1=age('age1'),a2=age('age2'),pt=state.type;
+  if(a1==null||(pt==='cpl'&&a2==null))return{need:'请填年龄 · Enter age'};
+  const dom=r.tm==='dom',group=$('#group').checked,out=[];
+  // Tokio Marine
+  const tmPlans=dom?['s']:['b','e','d'];
+  tmPlans.forEach(pl=>{
+    const o={co:'tm',plan:pl,region:TMRL[r.tm]};
+    const pol=pt==='cpl'?[tmPolicy(r.tm,'ind',pl,a1,days,annual),tmPolicy(r.tm,'ind',pl,a2,days,annual)]:[tmPolicy(r.tm,pt,pl,a1,days,annual)];
+    const bad=pol.find(p=>p.err);if(bad){o.err=bad.err;out.push(o);return}
+    o.prem=pol.reduce((s,p)=>s+p.prem,0);o.n=pol.length;
+    o.disc=group?Math.round(o.prem*5)/100:0;
+    o.wk=pol[0].wk;o.sen=pol.some(p=>p.t==='sen');
+    o.note=[pt==='cpl'?'Tokio Marine 没有夫妻配套，按 2 份个人保单计算':'',o.sen?'71–85 岁按「长者」价格':'',o.wk?`超过 31 天，加 ${o.wk} 周`:'',annual?'年度保单，一年内多次出国':'',pt==='fam'?'家庭保额是个人保额的三倍':''].filter(Boolean).join(' · ');
+    out.push(o);
+  });
+  // RHB
+  ['adv','sup'].forEach(pl=>{
+    const o={co:'rhb',plan:pl,region:RHBRL[r.rhb]};
+    const ages=pt==='cpl'?[a1,a2]:[a1];
+    if(annual)o.err='RHB 没有年度保单';
+    else if(r.rhb==='x')o.err='目的地包含 RHB 不受保的国家（例如以色列、伊朗）';
+    else if(ages.some(x=>x>80))o.err='RHB 只保 80 岁以下';
+    else if(pl==='sup'&&ages.some(x=>x>60))o.err='Supreme 不接受 61–80 岁';
+    if(o.err){out.push(o);return}
+    const rr=byDays(RHB[pl][r.rhb][pt],RB,days);
+    o.prem=rr.p;o.n=1;o.disc=0;o.wk=rr.wk;
+    o.note=[rr.wk?`超过 31 天，加 ${rr.wk} 周`:'',dom?'国内旅游不含新冠保障':''].filter(Boolean).join(' · ');
+    out.push(o);
+  });
+  out.forEach(o=>{if(o.err)return;const net=o.prem-o.disc;o.sst=dom?Math.round(net*8)/100:0;o.stamp=10*o.n;o.total=Math.round((net+o.sst+o.stamp)*100)/100});
+  return{days,annual,dom,list:out,r};
+}
+let last=null;
+function calc(){
+  const q=quotes(),el=$('#out');last=q;
+  if(q.need){el.innerHTML=`<div class="empty">${q.need}</div>`;return}
+  const ok=q.list.filter(o=>!o.err).sort((a,b)=>a.total-b.total),bad=q.list.filter(o=>o.err);
+  const ptName={ind:'个人',cpl:'夫妻',fam:'家庭'}[state.type];
+  let h=`<div class="sum"><span>${q.annual?'年度保单 · Annual':`${fmtL(v('dep'))} → ${fmtL(v('ret'))}`}</span><b>${q.annual?'365':q.days} 天</b><span>· ${ptName} · ${destText()}</span></div>`;
+  ok.forEach((o,i)=>{h+=fareCard(o,i===0&&ok.length>1)});
+  bad.forEach(o=>{h+=`<div class="fare ${o.co} na"><div class="fh"><span class="co">${o.co==='tm'?'TOKIO MARINE':'RHB'}</span><span class="pn">${PLAN[o.plan][0]}<small>${PLAN[o.plan][1]}</small></span></div><div class="why">✕ ${o.err}</div></div>`});
+  if(ok.length){
+    h+=`<section class="card"><h2><i>⇄</i><span class="zh">保障比较</span><span class="ot">Benefits compared (RM, per person) · Perbandingan manfaat</span></h2><div class="cmp"><table><thead><tr><th></th>${ok.map(o=>`<th class="${o.co}">${o.co==='tm'?'Tokio Marine':'RHB'}<br>${PLAN[o.plan][0]}</th>`).join('')}</tr></thead><tbody>`;
+    h+=`<tr class="pr"><td>合计价钱<small>Total · Jumlah</small></td>${ok.map(o=>`<td>${RM(o.total)}</td>`).join('')}</tr>`;
+    BENL.forEach((l,i)=>{h+=`<tr><td>${l[0]}<small>${l[1]}</small></td>${ok.map(o=>{const x=BEN[o.co][o.plan][i];return`<td${x?'':' class="x"'}>${x===-1?'无上限':x?R0(x):'—'}</td>`}).join('')}</tr>`});
+    h+=`</tbody></table></div><div class="allbtns"><a id="waAll" target="_blank" rel="noopener" href="${waApp(quoteText(ok))}"><span class="zh">WhatsApp 发全部报价</span><span class="ot">${MOBILE?'Send all quotes · Hantar semua':'WhatsApp Web · Chrome'}</span></a><button type="button" id="cpAll"><span class="zh">复制全部报价</span><span class="ot">Copy all · Salin semua</span></button></div></section>`;
+  }
+  el.innerHTML=h;
+  $$('#out .fare[data-i]').forEach(f=>{const o=ok[+f.dataset.i];
+    f.querySelector('.more').onclick=()=>f.classList.toggle('open');
+    f.querySelector('.cp1').onclick=()=>copy(quoteText([o]));
+    f.querySelector('.wa').addEventListener('click',()=>waCopy(quoteText([o])));
+  });
+  const ca=$('#cpAll');if(ca)ca.onclick=()=>copy(quoteText(ok));
+  const wa=$('#waAll');if(wa)wa.addEventListener('click',()=>waCopy(quoteText(ok)));
+  function fareCard(o,best){
+    const i=ok.indexOf(o),dn=o.co==='tm'?'TOKIO MARINE':'RHB';
+    return`<div class="fare ${o.co}${best?' best':''}" data-i="${i}">
+      <div class="fh"><span class="co">${dn}</span><span class="pn">${PLAN[o.plan][0]}<small>${PLAN[o.plan][1]} · ${o.region}</small></span>${best?'<span class="badge">最便宜 Cheapest</span>':''}</div>
+      <div class="fb">
+        <span class="lbl">保费<small>Premium${o.n>1?` × ${o.n}`:''}</small></span><span class="n">${RM(o.prem)}</span>
+        ${o.disc?`<span class="lbl">团体折扣 5%<small>Group</small></span><span class="n">− ${RM(o.disc)}</span>`:''}
+        <span class="lbl">服务税 8%<small>Service tax${q.dom?'':' · 国外免'}</small></span><span class="n">${RM(o.sst)}</span>
+        <span class="lbl">印花税<small>Stamp duty${o.n>1?` RM10 × ${o.n}`:''}</small></span><span class="n">${RM(o.stamp)}</span>
+        <span class="lbl tot">合计<small>Total · Jumlah</small></span><span class="n tot">${RM(o.total)}</span>
+      </div>
+      ${o.note?`<div class="fnote">${esc(o.note)}</div>`:''}
+      <div class="facts"><button type="button" class="more">保障内容 Benefits</button><button type="button" class="cp1">复制 Copy</button><a class="wa" target="_blank" rel="noopener" href="${waApp(quoteText([o]))}">WhatsApp</a></div>
+      <div class="ben"><table>${BENL.map((l,k)=>{const x=BEN[o.co][o.plan][k];return`<tr><td>${l[0]}</td><td>${x===-1?'无上限':x?RM(x).replace('.00',''):'不保'}</td></tr>`}).join('')}</table><div class="fnote" style="padding:8px 0 0">${EXTRA[o.co+'-'+o.plan]||''}</div></div>
+    </div>`;
+  }
+}
+function destText(){return state.dom?'马来西亚境内':state.picked.map(k=>CN[k][2]).join(', ')}
+function quoteText(list){
+  const q=last,pt={ind:'个人 Individual',cpl:'夫妻 Couple',fam:'家庭 Family'}[state.type];
+  const L=['*旅游保险报价 Travel Insurance Quote*','',`目的地：${destText()}`,q.annual?'年度保单（365 天）':`日期：${fmtL(v('dep'))} – ${fmtL(v('ret'))}（${q.days} 天）`,`配套：${pt}`,''];
+  list.forEach(o=>{
+    L.push(`*${o.co==='tm'?'Tokio Marine Explorer':'RHB Travel Protector Plus'} ${PLAN[o.plan][0]}*（${o.region}）`);
+    L.push(`保费：${RM(o.prem)}${o.n>1?`（${o.n} 份）`:''}`);
+    if(o.disc)L.push(`团体折扣 5%：− ${RM(o.disc)}`);
+    L.push(`服务税 8%：${RM(o.sst)}`,`印花税：${RM(o.stamp)}`,`*合计：${RM(o.total)}*`,'');
+  });
+  L.push('实际保费以保险公司出单为准。','CG WEALTH CONSULTANCY','📞 010-5380033 / 012-6844988');
+  return L.join('\n');
+}
+let tt;function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),ms||1800)}
+async function waCopy(t){try{await navigator.clipboard.writeText(t);toast('报价已复制 ✓ 如果没有跳去 WhatsApp，请打开 WhatsApp 贴上 · Copied, paste in WhatsApp',5000)}catch(e){}}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('已复制 ✓ Copied')}catch(e){toast('请用 WhatsApp 按钮 · Use WhatsApp button')}}
+
+/* ---------- plan type & ages ---------- */
+$('#ptype').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;state.type=b.dataset.t;
+  $$('#ptype button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#age2w').style.display=state.type==='cpl'?'':'none';$('#famHint').style.display=state.type==='fam'?'':'none';
+  $('#age1L').textContent=state.type==='cpl'?'你的年龄':state.type==='fam'?'年纪最大的父 / 母年龄':'投保人年龄';
+  $('#age1O').textContent=state.type==='cpl'?'Your age · Umur anda':state.type==='fam'?'Older parent age · Umur ibu/bapa tertua':'Age · Umur';
+  calc()});
+['age1','age2'].forEach(id=>$('#'+id).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,2);calc()}));
+$('#annual').addEventListener('change',()=>{$('#retBtn').disabled=$('#annual').checked;$('#retBtn').style.opacity=$('#annual').checked?.45:1;calc()});
+$('#group').addEventListener('change',calc);
+$('#dep').addEventListener('input',calc);
+
+/* ---------- trip calendar ---------- */
+const WD=[['一','Mo'],['二','Tu'],['三','We'],['四','Th'],['五','Fr'],['六','Sa'],['日','Su']];
+const MZ=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],ME=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const today=key(new Date());
+const cal={s:'',e:'',mode:'dep',y:0,m:0};
+$('.dow').innerHTML=WD.map(w=>`<div>${w[0]}<small>${w[1]}</small></div>`).join('');
+const dayName=k=>{const d=parse(k).getDay();const w=WD[(d+6)%7];return`周${w[0]} ${w[1]}`};
+function nights(a,b){return Math.round((parse(b)-parse(a))/864e5)+1}
+function paintBtns(){
+  [['dep','#depBtn'],['ret','#retBtn']].forEach(([k,id])=>{const b=$(id),val=v(k);
+    b.classList.toggle('empty',!val);b.innerHTML=val?`${fmtL(val)}<small>${dayName(val)}</small>`:'请选择 · Select · Pilih';if(val)b.classList.remove('bad')});
+}
+function openCal(which){
+  cal.s=v('dep');cal.e=v('ret');cal.mode=(which==='ret'&&cal.s)?'ret':'dep';
+  const base=parse(cal.mode==='ret'?(cal.e||cal.s):(cal.s||today));cal.y=base.getFullYear();cal.m=base.getMonth();
+  renderCal();$('#cal').classList.add('on');document.body.style.overflow='hidden';
+}
+function closeCal(){$('#cal').classList.remove('on');document.body.style.overflow=''}
+function renderCal(){
+  const t=$('#calT'),sub=$('#calS');
+  if(cal.mode==='dep'){t.className='dep';t.textContent='① 请选择开始日期';sub.textContent='Choose start date · Pilih tarikh mula'}
+  else{t.className='ret';t.textContent='② 请选择回来日期';sub.textContent=`开始日期 ${fmtL(cal.s)} 已标示为蓝色 · Start date marked in blue · Tarikh mula ditanda biru`}
+  $('#pillDepV').textContent=cal.s?fmtL(cal.s):'—';$('#pillRetV').textContent=cal.e?fmtL(cal.e)+` · ${nights(cal.s,cal.e)}天`:'—';
+  $('#pillDep').classList.toggle('on',cal.mode==='dep');$('#pillRet').classList.toggle('on',cal.mode==='ret');
+  $('#calM').textContent=`${cal.y}年 ${MZ[cal.m]} · ${ME[cal.m]}`;
+  const first=new Date(cal.y,cal.m,1),lead=(first.getDay()+6)%7,dim=new Date(cal.y,cal.m+1,0).getDate();
+  $('#calPrev').disabled=key(new Date(cal.y,cal.m,1))<=today.slice(0,8)+'01';
+  let h='';for(let i=0;i<lead;i++)h+='<div></div>';
+  for(let d=1;d<=dim;d++){
+    const k=key(new Date(cal.y,cal.m,d)),cls=[];let tag='';
+    const past=k<today;
+    if(k===today)cls.push('today');
+    if(cal.mode==='ret'&&cal.s&&k<cal.s&&!past)cls.push('before');
+    if(k===cal.s){cls.push('s');tag='<em>出发</em>';if(!cal.e)cls.push('solo')}
+    if(k===cal.e){cls.push('e');tag=k===cal.s?'<em>同天</em>':'<em>回来</em>'}
+    if(cal.s&&cal.e&&k>cal.s&&k<cal.e)cls.push('in');
+    h+=`<button type="button" data-k="${k}" class="${cls.join(' ')}"${past?' disabled':''} aria-label="${fmtL(k)}${k===cal.s?' 开始 start':''}${k===cal.e?' 回来 return':''}"><span>${d}${tag}</span></button>`;
+  }
+  $('#calD').innerHTML=h;
+}
+$('#calD').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=b.dataset.k;
+  if(cal.mode==='dep'||!cal.s||k<cal.s){cal.s=k;if(cal.e&&cal.e<k)cal.e='';cal.mode='ret';renderCal();return}
+  cal.e=k;renderCal();setTimeout(()=>{commitCal();closeCal()},350);
+});
+$('#calD').addEventListener('pointerover',e=>{
+  if(cal.mode!=='ret'||!cal.s||cal.e)return;const b=e.target.closest('button[data-k]');
+  $$('#calD button').forEach(x=>x.classList.toggle('hov',!!b&&!b.disabled&&x.dataset.k>cal.s&&x.dataset.k<b.dataset.k));
+});
+function commitCal(){
+  $('#dep').value=cal.s||'';$('#ret').value=cal.e||'';paintBtns();
+  $('#dep').dispatchEvent(new Event('input',{bubbles:true}));
+}
+$('#calPrev').onclick=()=>{cal.m--;if(cal.m<0){cal.m=11;cal.y--}renderCal()};
+$('#calNext').onclick=()=>{cal.m++;if(cal.m>11){cal.m=0;cal.y++}renderCal()};
+$('#pillDep').onclick=()=>{cal.mode='dep';renderCal()};
+$('#pillRet').onclick=()=>{if(cal.s){cal.mode='ret';renderCal()}};
+$('#calClear').onclick=()=>{cal.s='';cal.e='';cal.mode='dep';renderCal()};
+$('#calDone').onclick=()=>{commitCal();closeCal()};
+$('#cal').addEventListener('click',e=>{if(e.target.id==='cal'){commitCal();closeCal()}});
+$('#depBtn').onclick=()=>openCal('dep');$('#retBtn').onclick=()=>openCal('ret');
+paintBtns();
+
+
+renderChips();calc();
+/* ---------- install as app ---------- */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let deferred=null;const inst=$('#inst');
+let dismissed=false;try{dismissed=localStorage.getItem('ti-inst-x')==='1'}catch(e){}
+$('#instX').onclick=()=>{inst.classList.remove('on');try{localStorage.setItem('ti-inst-x','1')}catch(e){}};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed)inst.classList.add('on')});
+$('#instB').onclick=async()=>{
+  if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;inst.classList.remove('on');return}
+  if(iOS){$('#instT').innerHTML='按 Safari 的「分享」⬆️ →「添加到主屏幕」<small>Share → Add to Home Screen · Kongsi → Tambah ke Skrin Utama</small>';$('#instB').style.display='none'}
+};
+if(iOS&&!standalone&&!dismissed)inst.classList.add('on');
+window.addEventListener('appinstalled',()=>inst.classList.remove('on'));
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

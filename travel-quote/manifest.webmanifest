@@ -1,0 +1,17 @@
+{
+  "name": "Travel Insurance",
+  "short_name": "Travel Insurance",
+  "description": "旅游保险报价比较 · Tokio Marine Explorer × RHB Travel Protector Plus · CG WEALTH CONSULTANCY",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0098c7",
+  "theme_color": "#0098c7",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
