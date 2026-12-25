@@ -128,6 +128,8 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 #agesMore{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
 #agesMore label{font-size:13px}
 .agev{font-size:12.5px;color:var(--ok);font-weight:600;margin-top:4px;min-height:16px}.agev.bad{color:var(--coral)}
+.gnote{margin:14px 0 0;background:light-dark(#e2f8f5,#103330);border:1.5px solid var(--sea2);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;color:light-dark(#0b6b62,#7fe3d6)}
+.gnote small{display:block;font-weight:400;font-size:12px;color:var(--mute);margin-top:2px}
 .foot{font-size:12px;color:var(--mute);margin-top:18px;line-height:1.6}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;background:#0f2530;color:#fff;border-radius:12px;padding:10px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 .toast.on{opacity:1}
@@ -217,7 +219,7 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
       <div id="age2w" style="display:none"><label><span class="zh">配偶出生日期</span><span class="ot">Spouse date of birth · Tarikh lahir pasangan</span></label><input id="age2" class="dob" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY"><div class="agev"></div></div>
     </div>
     <p class="hint" id="famHint" style="display:none">家庭配套：父母 + 孩子（孩子 30 天至 23 岁，未婚、在读）。请填年纪最大的父亲或母亲的出生日期。年龄按出发当天计算。<br>Family: parents + children. Enter the older parent's date of birth. · Keluarga: ibu bapa + anak. Isi tarikh lahir ibu/bapa yang lebih tua.</p>
-    <label class="switch" id="groupw" style="display:none"><input type="checkbox" id="group"><span><span class="zh">团体旅客 5% 折扣（只限 Tokio Marine 个人保单，2 位或以上一起投保）</span><span class="ot">Group 5% discount: Tokio Marine individual policies only, 2+ travellers · Diskaun kumpulan 5%: Tokio Marine individu sahaja, 2 orang ke atas</span></span></label>
+    <p class="gnote" id="groupw" style="display:none">✓ 2 位或以上，Tokio Marine 自动享团体 5% 折扣（每份个人保单各减 5%）<small>2+ travellers: Tokio Marine group 5% discount applied automatically · 2 orang ke atas: diskaun kumpulan 5% Tokio Marine automatik</small></p>
   </section>
 
   <div id="out"></div>
@@ -377,7 +379,7 @@ function renderPax(){
   box.innerHTML=ind?Array.from({length:pax-1},(_,i)=>`<div><label><span class="zh">第 ${i+2} 位出生日期</span><span class="ot">Traveller ${i+2} date of birth</span></label><input class="dob" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" value="${have[i]??''}"><div class="agev"></div></div>`).join(''):'';
   $$('input',box).forEach(i=>{bindDob(i);showAge(i)});
   $('#age1L').textContent=state.type==='cpl'?'你的出生日期':state.type==='fam'?'年纪最大的父 / 母出生日期':pax>1?'第 1 位出生日期':'投保人出生日期';
-  const gw=$('#groupw');gw.style.display=ind&&pax>1?'':'none';if(!(ind&&pax>1))$('#group').checked=false;
+  $('#groupw').style.display=(ind&&pax>1)||state.type==='cpl'?'':'none';
 }
 $('#cMinus').onclick=()=>{if(pax>1){pax--;renderPax();calc()}};
 $('#cPlus').onclick=()=>{if(pax<30){pax++;renderPax();calc()}};
@@ -399,7 +401,7 @@ function quotes(){
   const days=annual?365:Math.round((new Date(ret)-new Date(dep))/864e5)+1;
   const ages=agesList(),pt=state.type;
   if(ages.some(x=>x==null))return{need:'请填出生日期（日/月/年，例如 15/08/1985）· Enter date of birth · Isi tarikh lahir'};
-  const dom=r.tm==='dom',group=$('#group').checked&&pt==='ind'&&ages.length>1,out=[];
+  const dom=r.tm==='dom',group=(pt==='ind'&&ages.length>1)||pt==='cpl',out=[];
   // Tokio Marine: individual & couple = one policy per person; family = one policy
   const tmPlans=dom?['s']:['b','e','d'];
   tmPlans.forEach(pl=>{
@@ -408,7 +410,7 @@ function quotes(){
     const bad=pol.find(p=>p.err);if(bad){o.err=bad.err;out.push(o);return}
     o.pols=pol.map(p=>({prem:p.prem,disc:group?Math.round(p.prem*5)/100:0}));
     o.wk=pol[0].wk;o.sen=pol.some(p=>p.t==='sen');
-    o.note=[pt==='cpl'?'Tokio Marine 没有夫妻配套，按 2 份个人保单计算':'',group?`团体折扣：${ages.length} 位个人保单各减 5%`:'',o.sen?'71–85 岁按「长者」价格':'',o.wk?`超过 31 天，加 ${o.wk} 周`:'',annual?'年度保单，一年内多次出国':'',pt==='fam'?'家庭保额是个人保额的三倍':''].filter(Boolean).join(' · ');
+    o.note=[pt==='cpl'?'Tokio Marine 没有夫妻配套，按 2 份个人保单计算':'',group?`2 位或以上算团体：${ages.length} 份个人保单各减 5%`:'',o.sen?'71–85 岁按「长者」价格':'',o.wk?`超过 31 天，加 ${o.wk} 周`:'',annual?'年度保单，一年内多次出国':'',pt==='fam'?'家庭保额是个人保额的三倍':''].filter(Boolean).join(' · ');
     out.push(o);
   });
   // RHB: individual = one policy per person; couple & family = one policy
@@ -498,7 +500,6 @@ $('#ptype').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if
 ['age1','age2'].forEach(id=>bindDob($('#'+id)));
 $('#dep').addEventListener('input',()=>$$('.dob').forEach(showAge));
 $('#annual').addEventListener('change',()=>{$('#retBtn').disabled=$('#annual').checked;$('#retBtn').style.opacity=$('#annual').checked?.45:1;calc()});
-$('#group').addEventListener('change',calc);
 renderPax();
 $('#dep').addEventListener('input',calc);
 
